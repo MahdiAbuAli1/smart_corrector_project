@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مسح أوراق الإجابات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: white; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem; }
+        .card { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 10px 40px rgba(0,0,0,0.2); margin-bottom: 1.5rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #374151; }
+        .form-group select, .form-group input { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 8px; font-family: inherit; }
+        .upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 3rem; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .upload-zone:hover { border-color: #667eea; background: #f0f4ff; }
+        .upload-zone i { font-size: 3rem; color: #667eea; margin-bottom: 1rem; }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .sessions-list { margin-top: 1.5rem; }
+        .session-item { padding: 1rem; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+        .session-info h4 { color: #1f2937; margin-bottom: 0.25rem; }
+        .session-info p { color: #6b7280; font-size: 0.875rem; }
+        .session-stats { display: flex; gap: 1rem; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 1.25rem; font-weight: 700; color: #667eea; }
+        .stat-label { font-size: 0.75rem; color: #6b7280; }
+        .progress-bar { width: 100%; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin-top: 0.5rem; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s; }
+        .badge { padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-processing { background: #fef3c7; color: #92400e; }
+        .badge-failed { background: #fee2e2; color: #991b1b; }
+        #file-input { display: none; }
+        .file-list { margin-top: 1rem; max-height: 200px; overflow-y: auto; }
+        .file-item { padding: 0.5rem; background: #f8fafc; border-radius: 4px; margin-bottom: 0.25rem; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-scanner"></i> مسح أوراق الإجابات</h1>
+        
+        <div class="grid">
+            <div class="card">
+                <h3 style="margin-bottom: 1.5rem;"><i class="fas fa-plus-circle"></i> جلسة مسح جديدة</h3>
+                
+                <form id="scan-form">
+                    <div class="form-group">
+                        <label>الامتحان</label>
+                        <select id="exam-select" required>
+                            <option value="">-- اختر امتحان --</option>
+                            {% for exam in exams %}
+                            <option value="{{ exam.id }}">{{ exam.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>اسم الجلسة (اختياري)</label>
+                        <input type="text" id="session-name" placeholder="مثال: الفصل 3A">
+                    </div>
+                    
+                    <div class="upload-zone" id="upload-zone">
+                        <i class="fas fa-images"></i>
+                        <h3>اسحب صور الأوراق هنا</h3>
+                        <p>أو انقر لاختيار الصور</p>
+                    </div>
+                    <input type="file" id="file-input" multiple accept="image/*">
+                    
+                    <div class="file-list" id="file-list"></div>
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;">
+                        <i class="fas fa-play"></i> بدء المسح والتصحيح
+                    </button>
+                </form>
+            </div>
+            
+            <div class="card">
+                <h3 style="margin-bottom: 1.5rem;"><i class="fas fa-history"></i> الجلسات السابقة</h3>
+                
+                <div class="sessions-list">
+                    {% for session in sessions %}
+                    <div class="session-item">
+                        <div class="session-info">
+                            <h4>{{ session.name }}</h4>
+                            <p>{{ session.exam.name }} • {{ session.created_at|date:"Y/m/d H:i" }}</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ session.progress_percentage }}%"></div>
+                            </div>
+                        </div>
+                        <div class="session-stats">
+                            <div class="stat">
+                                <div class="stat-value">{{ session.successful_sheets }}</div>
+                                <div class="stat-label">ناجح</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">{{ session.failed_sheets }}</div>
+                                <div class="stat-label">فشل</div>
+                            </div>
+                            <span class="badge {% if session.status == 'completed' %}badge-success{% elif session.status == 'processing' %}badge-processing{% else %}badge-failed{% endif %}">
+                                {{ session.get_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p style="color: #6b7280; text-align: center;">لا توجد جلسات سابقة</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileList = document.getElementById('file-list');
+        let selectedFiles = [];
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#667eea'; });
+        uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = '#cbd5e1'; });
+        
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#cbd5e1';
+            addFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+
+        function addFiles(files) {
+            selectedFiles = [...selectedFiles, ...Array.from(files)];
+            renderFileList();
+        }
+
+        function renderFileList() {
+            fileList.innerHTML = selectedFiles.map((f, i) => 
+                `<div class="file-item"><span>${f.name}</span><button type="button" onclick="removeFile(${i})">×</button></div>`
+            ).join('');
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            renderFileList();
+        }
+
+        document.getElementById('scan-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!selectedFiles.length) return alert('اختر صور الأوراق أولاً');
+            
+            const formData = new FormData();
+            formData.append('exam_id', document.getElementById('exam-select').value);
+            formData.append('name', document.getElementById('session-name').value);
+            selectedFiles.forEach(f => formData.append('sheets', f));
+            
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/scan-sessions/', { method: 'POST', body: formData });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert(`تم معالجة ${data.processed} ورقة! (${data.successful} ناجح، ${data.failed} فشل)`);
+                    location.reload();
+                } else {
+                    alert(data.error || 'حدث خطأ');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('حدث خطأ في الاتصال');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-play"></i> بدء المسح والتصحيح';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

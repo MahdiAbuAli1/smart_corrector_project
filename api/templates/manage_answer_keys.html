@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة مفاتيح الإجابات - نظام التصحيح الآلي</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .exam-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-right: 4px solid #667eea;
+        }
+        
+        .model-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .model-tab {
+            padding: 0.5rem 1.5rem;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+            font-weight: 600;
+        }
+        
+        .model-tab:hover, .model-tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .add-model-btn {
+            padding: 0.5rem 1.5rem;
+            border: 2px dashed #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            background: transparent;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .add-model-btn:hover {
+            background: #f0f4ff;
+        }
+        
+        .answer-key-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        .question-item {
+            background: #f7fafc;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .question-number {
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .answer-options {
+            display: flex;
+            gap: 0.25rem;
+        }
+        
+        .answer-option {
+            flex: 1;
+            padding: 0.4rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .answer-option:hover {
+            border-color: #667eea;
+        }
+        
+        .answer-option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-item {
+            padding: 0.5rem 1rem;
+            background: #f0f4ff;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .stat-item strong {
+            color: #667eea;
+        }
+        
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .error-msg {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 0;">
+        <div class="container">
+            <h1>🔐 إدارة مفاتيح الإجابات</h1>
+            <p>أنشئ وأدر مفاتيح الإجابات للنماذج المتعددة</p>
+        </div>
+    </div>
+    
+    <div class="container" style="margin-top: 2rem; margin-bottom: 3rem;">
+        <!-- رسائل النجاح والخطأ -->
+        <div id="successMsg" class="success-msg"></div>
+        <div id="errorMsg" class="error-msg"></div>
+        
+        <!-- شريط الإجراءات -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2>📚 الامتحانات</h2>
+            <div>
+                <button class="btn btn-primary" onclick="openNewExamModal()">
+                    ➕ إنشاء امتحان جديد
+                </button>
+                <a href="/omr/upload/" class="btn btn-outline">
+                    ← العودة للتصحيح
+                </a>
+            </div>
+        </div>
+        
+        <!-- قائمة الامتحانات -->
+        <div id="examsList">
+            <div class="card text-center" style="padding: 3rem;">
+                <div class="spinner"></div>
+                <p>جاري تحميل الامتحانات...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal إنشاء امتحان جديد -->
+    <div id="newExamModal" class="modal">
+        <div class="modal-content">
+            <h2>📝 إنشاء امتحان جديد</h2>
+            <div class="form-group">
+                <label class="form-label">اسم الامتحان *</label>
+                <input type="text" id="newExamName" class="form-input" placeholder="مثال: امتحان الرياضيات النهائي">
+            </div>
+            <div class="form-group">
+                <label class="form-label">عدد الأسئلة</label>
+                <select id="newExamQuestions" class="form-select">
+                    <option value="10">10 أسئلة</option>
+                    <option value="25">25 سؤال</option>
+                    <option value="50">50 سؤال</option>
+                    <option value="100" selected>100 سؤال</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">الوصف (اختياري)</label>
+                <textarea id="newExamDesc" class="form-input" rows="2" placeholder="وصف الامتحان..."></textarea>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="createExam()">إنشاء الامتحان</button>
+                <button class="btn btn-secondary" onclick="closeModal('newExamModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal إضافة نموذج -->
+    <div id="addModelModal" class="modal">
+        <div class="modal-content">
+            <h2>📋 إضافة نموذج جديد</h2>
+            <input type="hidden" id="addModelExamId">
+            <div class="form-group">
+                <label class="form-label">اختر النموذج</label>
+                <select id="newModelName" class="form-select">
+                    <option value="أ">نموذج أ</option>
+                    <option value="ب">نموذج ب</option>
+                    <option value="ج">نموذج ج</option>
+                    <option value="د">نموذج د</option>
+                    <option value="A">Model A</option>
+                    <option value="B">Model B</option>
+                    <option value="C">Model C</option>
+                    <option value="D">Model D</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="addModel()">إضافة النموذج</button>
+                <button class="btn btn-secondary" onclick="closeModal('addModelModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let examsData = [];
+        let currentExamId = null;
+        let currentModelName = null;
+        
+        // تحميل البيانات عند بدء الصفحة
+        document.addEventListener('DOMContentLoaded', loadExams);
+        
+        async function loadExams() {
+            try {
+                const response = await fetch('/api/answer-keys/');
+                const data = await response.json();
+                examsData = data.exams || [];
+                renderExams();
+            } catch (error) {
+                showError('فشل تحميل الامتحانات: ' + error.message);
+                renderExams();
+            }
+        }
+        
+        function renderExams() {
+            const container = document.getElementById('examsList');
+            
+            if (examsData.length === 0) {
+                container.innerHTML = `
+                    <div class="card text-center" style="padding: 3rem;">
+                        <h3>📭 لا توجد امتحانات</h3>
+                        <p style="color: #718096;">ابدأ بإنشاء امتحان جديد</p>
+                        <button class="btn btn-primary mt-2" onclick="openNewExamModal()">
+                            ➕ إنشاء امتحان جديد
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = examsData.map(exam => `
+                <div class="exam-card" id="exam-${exam.id}">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h3 style="margin: 0;">${exam.name}</h3>
+                            <p style="color: #718096; margin: 0.5rem 0;">${exam.description || 'بدون وصف'}</p>
+                        </div>
+                        <div class="stats-bar">
+                            <div class="stat-item">
+                                <strong>${exam.total_questions}</strong> سؤال
+                            </div>
+                            <div class="stat-item">
+                                <strong>${exam.answer_keys?.length || 0}</strong> نموذج
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="model-tabs">
+                        ${(exam.answer_keys || []).map(key => `
+                            <div class="model-tab ${currentExamId === exam.id && currentModelName === key.model_name ? 'active' : ''}" 
+                                 onclick="selectModel(${exam.id}, '${key.model_name}')">
+                                نموذج ${key.model_name}
+                                <span style="font-size: 0.75rem; opacity: 0.8;">
+                                    (${Object.keys(key.answers || {}).length} إجابة)
+                                </span>
+                            </div>
+                        `).join('')}
+                        <button class="add-model-btn" onclick="openAddModelModal(${exam.id})">
+                            + إضافة نموذج
+                        </button>
+                    </div>
+                    
+                    <div id="model-content-${exam.id}" style="display: ${currentExamId === exam.id ? 'block' : 'none'};">
+                        ${renderModelContent(exam)}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderModelContent(exam) {
+            if (!currentModelName) return '';
+            
+            const answerKey = exam.answer_keys?.find(k => k.model_name === currentModelName);
+            if (!answerKey) return '';
+            
+            let html = `
+                <div style="margin-bottom: 1rem;">
+                    <button class="btn btn-outline" onclick="fillAllAnswers(${exam.id}, 'A')">ملء الكل A</button>
+                    <button class="btn btn-outline" onclick="fillAllAnswers(${exam.id}, 'B')">ملء الكل B</button>
+                    <button class="btn btn-outline" onclick="clearAllAnswers(${exam.id})">مسح الكل</button>
+                    <button class="btn btn-primary" style="float: left;" onclick="saveAnswerKey(${exam.id})">💾 حفظ</button>
+                </div>
+                <div class="answer-key-grid" id="grid-${exam.id}">
+            `;
+            
+            for (let i = 1; i <= exam.total_questions; i++) {
+                const currentAnswer = answerKey.answers?.[i.toString()];
+                html += `
+                    <div class="question-item">
+                        <div class="question-number">س${i}</div>
+                        <div class="answer-options">
+                            ${['A', 'B', 'C', 'D'].map((opt, idx) => `
+                                <div class="answer-option ${currentAnswer === idx ? 'selected' : ''}" 
+                                     onclick="selectAnswer(${exam.id}, ${i}, ${idx}, this)">
+                                    ${opt}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        function selectModel(examId, modelName) {
+            currentExamId = examId;
+            currentModelName = modelName;
+            renderExams();
+        }
+        
+        function selectAnswer(examId, questionNum, answerIdx, element) {
+            // تحديث الواجهة
+            const siblings = element.parentElement.children;
+            for (let sib of siblings) {
+                sib.classList.remove('selected');
+            }
+            element.classList.add('selected');
+            
+            // تحديث البيانات
+            const exam = examsData.find(e => e.id === examId);
+            const answerKey = exam?.answer_keys?.find(k => k.model_name === currentModelName);
+            if (answerKey) {
+                answerKey.answers = answerKey.answers || {};
+                answerKey.answers[questionNum.toString()] = answerIdx;
+            }
+        }
+        
+        function fillAllAnswers(examId, option) {
+            const idx = {'A': 0, 'B': 1, 'C': 2, 'D': 3}[option];
+            const exam = examsData.find(e => e.id === examId);
+            const answerKey = exam?.answer_keys?.find(k => k.model_name === currentModelName);
+            
+            if (answerKey) {
+                answerKey.answers = answerKey.answers || {};
+                for (let i = 1; i <= exam.total_questions; i++) {
+                    answerKey.answers[i.toString()] = idx;
+                }
+                renderExams();
+            }
+        }
+        
+        function clearAllAnswers(examId) {
+            const exam = examsData.find(e => e.id === examId);
+            const answerKey = exam?.answer_keys?.find(k => k.model_name === currentModelName);
+            
+            if (answerKey) {
+                answerKey.answers = {};
+                renderExams();
+            }
+        }
+        
+        async function saveAnswerKey(examId) {
+            const exam = examsData.find(e => e.id === examId);
+            const answerKey = exam?.answer_keys?.find(k => k.model_name === currentModelName);
+            
+            if (!answerKey) {
+                showError('لم يتم العثور على النموذج');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/answer-keys/${answerKey.id}/`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        answers: answerKey.answers
+                    })
+                });
+                
+                if (response.ok) {
+                    showSuccess('تم حفظ مفتاح الإجابات بنجاح');
+                } else {
+                    const data = await response.json();
+                    showError(data.error || 'فشل الحفظ');
+                }
+            } catch (error) {
+                showError('خطأ في الاتصال: ' + error.message);
+            }
+        }
+        
+        function openNewExamModal() {
+            document.getElementById('newExamModal').classList.add('active');
+        }
+        
+        function openAddModelModal(examId) {
+            document.getElementById('addModelExamId').value = examId;
+            document.getElementById('addModelModal').classList.add('active');
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+        
+        async function createExam() {
+            const name = document.getElementById('newExamName').value.trim();
+            const totalQuestions = parseInt(document.getElementById('newExamQuestions').value);
+            const description = document.getElementById('newExamDesc').value.trim();
+            
+            if (!name) {
+                showError('الرجاء إدخال اسم الامتحان');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/answer-keys/', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        action: 'create_exam',
+                        name: name,
+                        total_questions: totalQuestions,
+                        description: description
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    closeModal('newExamModal');
+                    showSuccess('تم إنشاء الامتحان بنجاح');
+                    loadExams();
+                } else {
+                    showError(data.error || 'فشل إنشاء الامتحان');
+                }
+            } catch (error) {
+                showError('خطأ في الاتصال: ' + error.message);
+            }
+        }
+        
+        async function addModel() {
+            const examId = document.getElementById('addModelExamId').value;
+            const modelName = document.getElementById('newModelName').value;
+            
+            try {
+                const response = await fetch('/api/answer-keys/', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        action: 'add_model',
+                        exam_id: examId,
+                        model_name: modelName
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    closeModal('addModelModal');
+                    currentExamId = parseInt(examId);
+                    currentModelName = modelName;
+                    showSuccess('تم إضافة النموذج بنجاح');
+                    loadExams();
+                } else {
+                    showError(data.error || 'فشل إضافة النموذج');
+                }
+            } catch (error) {
+                showError('خطأ في الاتصال: ' + error.message);
+            }
+        }
+        
+        function showSuccess(message) {
+            const el = document.getElementById('successMsg');
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+        
+        function showError(message) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+        
+        // إغلاق Modal عند النقر خارجها
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

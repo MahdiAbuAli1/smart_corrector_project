@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تصحيح الكتابة اليدوية - نظام التصحيح الآلي</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .upload-zone {
+            border: 3px dashed #cbd5e0;
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            background: #f7fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #667eea;
+            background: #edf2f7;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-top: 1rem;
+        }
+        
+        .feedback-item {
+            padding: 1rem;
+            background: #f7fafc;
+            border-radius: 8px;
+            border-right: 4px solid;
+            margin-bottom: 0.5rem;
+        }
+        
+        .feedback-item.strength {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+        
+        .feedback-item.weakness {
+            border-color: #f44336;
+            background: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 0;">
+        <div class="container">
+            <h1>✍️ تصحيح الأسئلة المكتوبة بخط اليد</h1>
+            <p>رفع صورة الإجابة المقالية للتصحيح بالذكاء الاصطناعي</p>
+        </div>
+    </div>
+    
+    <div class="container" style="margin-top: 2rem; margin-bottom: 3rem;">
+        <div class="grid grid-2" style="gap: 2rem;">
+            <!-- القسم الأيمن -->
+            <div>
+                <div class="card">
+                    <h2>1️⃣ رفع صورة الإجابة</h2>
+                    
+                    <div class="upload-zone" id="uploadZone">
+                        <div style="font-size: 4rem; margin-bottom: 1rem; color: #667eea;">📸</div>
+                        <h3>اسحب وأفلت صورة الإجابة هنا</h3>
+                        <p style="color: #718096;">أو انقر للاختيار</p>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                        <button class="btn btn-primary mt-2" onclick="document.getElementById('fileInput').click()">
+                            اختر صورة
+                        </button>
+                    </div>
+                    
+                    <div id="imagePreview" style="display: none;">
+                        <h4 class="mt-3">معاينة الصورة:</h4>
+                        <img id="previewImg" class="preview-image" alt="Preview">
+                        <button class="btn btn-secondary mt-2" onclick="resetImage()">
+                            تغيير الصورة
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>2️⃣ إعدادات التصحيح</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">اللغة</label>
+                        <select id="language" class="form-select">
+                            <option value="ar">العربية</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">الدرجة القصوى</label>
+                        <input type="number" id="maxScore" class="form-input" value="10" min="1" max="100">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- القسم الأيسر -->
+            <div>
+                <div class="card">
+                    <h2>3️⃣ نص السؤال</h2>
+                    <div class="form-group">
+                        <label class="form-label">السؤال</label>
+                        <textarea id="questionText" class="form-textarea" placeholder="اكتب نص السؤال هنا..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>4️⃣ الإجابة النموذجية</h2>
+                    <div class="form-group">
+                        <label class="form-label">الإجابة النموذجية</label>
+                        <textarea id="modelAnswer" class="form-textarea" style="min-height: 200px;" placeholder="اكتب الإجابة النموذجية هنا..."></textarea>
+                    </div>
+                </div>
+                
+                <button id="submitBtn" class="btn btn-primary btn-lg" style="width: 100%;" onclick="submitForm()">
+                    🤖 تصحيح بالذكاء الاصطناعي
+                </button>
+            </div>
+        </div>
+        
+        <!-- قسم النتائج -->
+        <div id="resultsSection" class="card" style="display: none; margin-top: 2rem;">
+            <h2>📊 نتائج التصحيح</h2>
+            <div id="resultsContent"></div>
+        </div>
+        
+        <!-- Loading -->
+        <div id="loadingSection" class="card" style="display: none; text-align: center; margin-top: 2rem;">
+            <div class="spinner"></div>
+            <h3>جاري التصحيح بالذكاء الاصطناعي...</h3>
+            <p style="color: #718096;">قد يستغرق هذا بضع ثوانٍ</p>
+        </div>
+    </div>
+    
+    <script>
+        let selectedFile = null;
+        
+        // Setup
+        document.addEventListener('DOMContentLoaded', function() {
+            setupDragDrop();
+        });
+        
+        function setupDragDrop() {
+            const zone = document.getElementById('uploadZone');
+            
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+            
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+        }
+        
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('الرجاء اختيار صورة');
+                return;
+            }
+            
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImg').src = e.target.result;
+                document.getElementById('uploadZone').style.display = 'none';
+                document.getElementById('imagePreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function resetImage() {
+            selectedFile = null;
+            document.getElementById('uploadZone').style.display = 'block';
+            document.getElementById('imagePreview').style.display = 'none';
+        }
+        
+        async function submitForm() {
+            if (!selectedFile) {
+                alert('الرجاء اختيار صورة');
+                return;
+            }
+            
+            const questionText = document.getElementById('questionText').value.trim();
+            const modelAnswer = document.getElementById('modelAnswer').value.trim();
+            
+            if (!questionText || !modelAnswer) {
+                alert('الرجاء إدخال نص السؤال والإجابة النموذجية');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('answer_image', selectedFile);
+            formData.append('question_text', questionText);
+            formData.append('model_answer', modelAnswer);
+            formData.append('max_score', document.getElementById('maxScore').value);
+            formData.append('language', document.getElementById('language').value);
+            
+            document.getElementById('loadingSection').style.display = 'block';
+            document.getElementById('submitBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/api/handwriting/grade/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResults(data);
+                } else {
+                    alert('خطأ: ' + (data.error || 'حدث خطأ'));
+                }
+            } catch (error) {
+                alert('خطأ في الاتصال: ' + error.message);
+            } finally {
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        }
+        
+        function showResults(data) {
+            const section = document.getElementById('resultsSection');
+            const content = document.getElementById('resultsContent');
+            
+            const maxScore = parseFloat(document.getElementById('maxScore').value);
+            const percentage = ((data.score / maxScore) * 100).toFixed(1);
+            
+            content.innerHTML = `
+                <div style="text-align: center; padding: 2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; margin-bottom: 2rem;">
+                    <div style="font-size: 4rem; margin-bottom: 1rem;">
+                        ${percentage >= 60 ? '🌟' : '📝'}
+                    </div>
+                    <h2>الدرجة: ${data.score}/${maxScore}</h2>
+                    <h3>${percentage}%</h3>
+                </div>
+                
+                ${data.student_answer_text ? `
+                    <div class="card" style="background: #fff3cd; border-right: 4px solid #ffc107;">
+                        <h3>📄 إجابة الطالب (مستخرجة من الصورة)</h3>
+                        <div style="background: white; padding: 1rem; border-radius: 8px; white-space: pre-wrap; font-family: 'Courier New', monospace;">
+${data.student_answer_text}
+                        </div>
+                    </div>
+                ` : '' }
+                
+                ${data.feedback ? `
+                    <div class="card" style="background: #e3f2fd; border-right: 4px solid #2196f3;">
+                        <h3>💬 التقييم العام</h3>
+                        <p style="font-size: 1.125rem;">${data.feedback}</p>
+                    </div>
+                ` : '' }
+                
+                ${data.strengths && data.strengths.length > 0 ? `
+                    <div class="card">
+                        <h3 style="color: #4caf50;">✅ نقاط القوة</h3>
+                        ${data.strengths.map(s => `
+                            <div class="feedback-item strength">${s}</div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                
+                ${data.weaknesses && data.weaknesses.length > 0 ? `
+                    <div class="card">
+                        <h3 style="color: #f44336;">❌ نقاط الضعف</h3>
+                        ${data.weaknesses.map(w => `
+                            <div class="feedback-item weakness">${w}</div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                
+                ${data.suggestions && data.suggestions.length > 0 ? `
+                    <div class="card">
+                        <h3 style="color: #ff9800;">💡 اقتراحات للتحسين</h3>
+                        <ul style="margin-right: 1.5rem;">
+                            ${data.suggestions.map(s => `<li style="margin-bottom: 0.5rem;">${s}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-primary" onclick="location.reload()">تصحيح إجابة جديدة</button>
+                    <a href="/" class="btn btn-secondary">العودة للرئيسية</a>
+                </div>
+            `;
+            
+            section.style.display = 'block';
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الاختبارات - Circle OMR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0a1628 0%, #1a2d4a 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .page-title i { font-size: 2.5rem; color: #00d9ff; }
+        .page-title h1 { font-size: 2rem; font-weight: 800; }
+        
+        .header-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary { background: linear-gradient(135deg, #00d9ff, #00a8cc); color: #0a1628; }
+        .btn-success { background: linear-gradient(135deg, #00e676, #00c853); color: #0a1628; }
+        .btn-warning { background: linear-gradient(135deg, #ffb300, #ff8f00); color: #0a1628; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,217,255,0.3); }
+        
+        /* Cards Grid */
+        .exams-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .exam-card {
+            background: linear-gradient(145deg, rgba(26, 45, 74, 0.9), rgba(15, 30, 55, 0.9));
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            transition: all 0.3s;
+        }
+        
+        .exam-card:hover {
+            border-color: #00d9ff;
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 217, 255, 0.15);
+        }
+        
+        .exam-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        
+        .exam-title { font-size: 1.25rem; font-weight: 700; color: #00d9ff; }
+        .exam-type {
+            background: rgba(0, 217, 255, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+        
+        .exam-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: #00d9ff; }
+        .stat-label { font-size: 0.75rem; color: #8892b0; }
+        
+        .exam-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .exam-actions .btn { flex: 1; font-size: 0.85rem; padding: 0.5rem; justify-content: center; }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .modal.active { display: flex; }
+        
+        .modal-content {
+            background: linear-gradient(145deg, #1a2d4a, #0f1e37);
+            border-radius: 20px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #00d9ff;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .modal-header h2 { font-size: 1.5rem; color: #00d9ff; }
+        
+        .close-btn {
+            background: #f44336;
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        .modal-body { padding: 1.5rem; }
+        
+        /* Form */
+        .form-group { margin-bottom: 1.25rem; }
+        .form-label { display: block; margin-bottom: 0.5rem; color: #8892b0; font-size: 0.9rem; }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 52, 96, 0.5);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.2);
+        }
+        
+        .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        
+        /* Questions List */
+        .questions-section { margin-top: 2rem; }
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #00d9ff;
+        }
+        
+        .question-item {
+            background: rgba(15, 52, 96, 0.5);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+        
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+        
+        .question-num {
+            background: #00d9ff;
+            color: #0a1628;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        
+        .question-text { flex: 1; margin: 0 1rem; }
+        .question-type-badge {
+            background: rgba(0, 230, 118, 0.2);
+            color: #00e676;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        
+        .option-label {
+            width: 24px; height: 24px;
+            background: rgba(0, 217, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        
+        .option-item.correct { background: rgba(0, 230, 118, 0.2); }
+        .option-item.correct .option-label { background: #00e676; color: #0a1628; }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #8892b0;
+        }
+        
+        .empty-state i { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            z-index: 20000;
+            transition: transform 0.3s;
+        }
+        
+        .toast.active { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #00e676; color: #0a1628; }
+        .toast.error { background: #f44336; color: white; }
+        .toast.info { background: #00d9ff; color: #0a1628; }
+        
+        /* Back link */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #8892b0;
+            text-decoration: none;
+            margin-bottom: 1rem;
+            transition: color 0.3s;
+        }
+        .back-link:hover { color: #00d9ff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link"><i class="fas fa-arrow-right"></i> الرئيسية</a>
+        
+        <div class="page-header">
+            <div class="page-title">
+                <i class="fas fa-file-alt"></i>
+                <h1>إدارة الاختبارات</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="openCreateExamModal()">
+                    <i class="fas fa-plus"></i> إنشاء اختبار جديد
+                </button>
+            </div>
+        </div>
+        
+        <!-- Exams Grid -->
+        <div class="exams-grid" id="exams-grid">
+            <!-- يتم تحميلها بـ JavaScript -->
+        </div>
+        
+        <div class="empty-state" id="empty-state" style="display: none;">
+            <i class="fas fa-clipboard"></i>
+            <h3>لا توجد اختبارات</h3>
+            <p>ابدأ بإنشاء اختبارك الأول</p>
+        </div>
+    </div>
+    
+    <!-- Create/Edit Exam Modal -->
+    <div class="modal" id="exam-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">إنشاء اختبار جديد</h2>
+                <button class="close-btn" onclick="closeModal('exam-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="exam-form" onsubmit="saveExam(event)">
+                    <input type="hidden" id="exam-id">
+                    
+                    <div class="form-group">
+                        <label class="form-label">اسم الاختبار *</label>
+                        <input type="text" class="form-input" id="exam-name" required placeholder="مثال: امتحان الرياضيات النهائي">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">نوع الاختبار</label>
+                            <select class="form-select" id="exam-type">
+                                <option value="mcq">اختيار متعدد (OMR)</option>
+                                <option value="essay">مقالي</option>
+                                <option value="mixed">مختلط</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الدرجة الكاملة</label>
+                            <input type="number" class="form-input" id="exam-marks" value="100">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">المدة (بالدقائق)</label>
+                            <input type="number" class="form-input" id="exam-duration" placeholder="90">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الوصف</label>
+                            <input type="text" class="form-input" id="exam-description" placeholder="وصف مختصر">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success" style="width: 100%;">
+                        <i class="fas fa-save"></i> حفظ الاختبار
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Questions Modal -->
+    <div class="modal" id="questions-modal">
+        <div class="modal-content" style="max-width: 1000px;">
+            <div class="modal-header">
+                <h2 id="questions-modal-title">أسئلة الاختبار</h2>
+                <button class="close-btn" onclick="closeModal('questions-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="current-exam-id">
+                
+                <!-- Add Question Form -->
+                <div style="background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <h3 style="margin-bottom: 1rem; color: #00d9ff;"><i class="fas fa-plus-circle"></i> إضافة سؤال</h3>
+                    <form id="question-form" onsubmit="addQuestion(event)">
+                        <div class="form-group">
+                            <label class="form-label">نص السؤال *</label>
+                            <textarea class="form-textarea" id="q-text" rows="2" required placeholder="اكتب نص السؤال هنا..."></textarea>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">نوع السؤال</label>
+                                <select class="form-select" id="q-type" onchange="toggleOptions()">
+                                    <option value="mcq">اختيار متعدد</option>
+                                    <option value="true_false">صح/خطأ</option>
+                                    <option value="text">نصي</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">الدرجة</label>
+                                <input type="number" class="form-input" id="q-marks" value="1" step="0.5">
+                            </div>
+                        </div>
+                        
+                        <!-- MCQ Options -->
+                        <div id="mcq-options">
+                            <label class="form-label">الخيارات (حدد الإجابة الصحيحة)</label>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <input type="radio" name="correct-option" value="0" id="opt-a-correct">
+                                    <span style="background: #00d9ff; color: #0a1628; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">A</span>
+                                    <input type="text" class="form-input" id="opt-a" placeholder="الخيار الأول" style="flex: 1;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <input type="radio" name="correct-option" value="1" id="opt-b-correct">
+                                    <span style="background: #00d9ff; color: #0a1628; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">B</span>
+                                    <input type="text" class="form-input" id="opt-b" placeholder="الخيار الثاني" style="flex: 1;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <input type="radio" name="correct-option" value="2" id="opt-c-correct">
+                                    <span style="background: #00d9ff; color: #0a1628; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">C</span>
+                                    <input type="text" class="form-input" id="opt-c" placeholder="الخيار الثالث" style="flex: 1;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <input type="radio" name="correct-option" value="3" id="opt-d-correct">
+                                    <span style="background: #00d9ff; color: #0a1628; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">D</span>
+                                    <input type="text" class="form-input" id="opt-d" placeholder="الخيار الرابع" style="flex: 1;">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- True/False Options -->
+                        <div id="tf-options" style="display: none;">
+                            <label class="form-label">الإجابة الصحيحة</label>
+                            <div style="display: flex; gap: 2rem;">
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                    <input type="radio" name="tf-answer" value="true"> صح
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                    <input type="radio" name="tf-answer" value="false"> خطأ
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">
+                            <i class="fas fa-plus"></i> إضافة السؤال
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Questions List -->
+                <div class="questions-section">
+                    <div class="section-title">
+                        <h3><i class="fas fa-list-ol"></i> الأسئلة المضافة</h3>
+                        <span id="questions-count">0 سؤال</span>
+                    </div>
+                    <div id="questions-list">
+                        <!-- يتم تحميلها بـ JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // تحميل الاختبارات عند فتح الصفحة
+        document.addEventListener('DOMContentLoaded', loadExams);
+        
+        async function loadExams() {
+            try {
+                const response = await fetch('/api/exams-api/');
+                const data = await response.json();
+                
+                const grid = document.getElementById('exams-grid');
+                const emptyState = document.getElementById('empty-state');
+                
+                if (data.exams && data.exams.length > 0) {
+                    grid.innerHTML = data.exams.map(exam => `
+                        <div class="exam-card" data-id="${exam.id}">
+                            <div class="exam-header">
+                                <div class="exam-title">${exam.name}</div>
+                                <span class="exam-type">${getExamTypeLabel(exam.exam_type)}</span>
+                            </div>
+                            <div class="exam-stats">
+                                <div class="stat-item">
+                                    <div class="stat-value">${exam.total_questions}</div>
+                                    <div class="stat-label">سؤال</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${exam.total_marks}</div>
+                                    <div class="stat-label">درجة</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${formatDate(exam.created_at)}</div>
+                                    <div class="stat-label">التاريخ</div>
+                                </div>
+                            </div>
+                            <div class="exam-actions">
+                                <button class="btn btn-primary" onclick="openQuestionsModal(${exam.id}, '${exam.name}')">
+                                    <i class="fas fa-question-circle"></i> الأسئلة
+                                </button>
+                                <button class="btn btn-success" onclick="exportExam(${exam.id}, 'excel')">
+                                    <i class="fas fa-file-excel"></i>
+                                </button>
+                                <button class="btn btn-warning" onclick="exportExam(${exam.id}, 'pdf')">
+                                    <i class="fas fa-file-pdf"></i>
+                                </button>
+                                <button class="btn btn-danger" onclick="deleteExam(${exam.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                    emptyState.style.display = 'none';
+                } else {
+                    grid.innerHTML = '';
+                    emptyState.style.display = 'block';
+                }
+            } catch (err) {
+                showToast('خطأ في تحميل الاختبارات', 'error');
+            }
+        }
+        
+        function getExamTypeLabel(type) {
+            const labels = { 'mcq': 'اختيار متعدد', 'essay': 'مقالي', 'mixed': 'مختلط' };
+            return labels[type] || type;
+        }
+        
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
+        }
+        
+        // Modal Functions
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        
+        function openCreateExamModal() {
+            document.getElementById('modal-title').textContent = 'إنشاء اختبار جديد';
+            document.getElementById('exam-form').reset();
+            document.getElementById('exam-id').value = '';
+            openModal('exam-modal');
+        }
+        
+        async function saveExam(event) {
+            event.preventDefault();
+            
+            const examId = document.getElementById('exam-id').value;
+            const data = {
+                name: document.getElementById('exam-name').value,
+                exam_type: document.getElementById('exam-type').value,
+                total_marks: parseFloat(document.getElementById('exam-marks').value),
+                duration_minutes: document.getElementById('exam-duration').value ? parseInt(document.getElementById('exam-duration').value) : null,
+                description: document.getElementById('exam-description').value
+            };
+            
+            try {
+                const url = examId ? `/api/exams-api/${examId}/` : '/api/exams-api/';
+                const method = examId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success || result.exam_id) {
+                    showToast('تم حفظ الاختبار بنجاح!', 'success');
+                    closeModal('exam-modal');
+                    loadExams();
+                } else {
+                    showToast(result.error || 'حدث خطأ', 'error');
+                }
+            } catch (err) {
+                showToast('خطأ في الاتصال', 'error');
+            }
+        }
+        
+        async function deleteExam(examId) {
+            if (!confirm('هل أنت متأكد من حذف هذا الاختبار؟')) return;
+            
+            try {
+                const response = await fetch(`/api/exams-api/${examId}/`, { method: 'DELETE' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('تم حذف الاختبار', 'success');
+                    loadExams();
+                }
+            } catch (err) {
+                showToast('خطأ في الحذف', 'error');
+            }
+        }
+        
+        // Questions
+        async function openQuestionsModal(examId, examName) {
+            document.getElementById('questions-modal-title').textContent = `أسئلة: ${examName}`;
+            document.getElementById('current-exam-id').value = examId;
+            document.getElementById('question-form').reset();
+            openModal('questions-modal');
+            await loadQuestions(examId);
+        }
+        
+        async function loadQuestions(examId) {
+            try {
+                const response = await fetch(`/api/exams-api/${examId}/`);
+                const data = await response.json();
+                
+                const list = document.getElementById('questions-list');
+                const count = document.getElementById('questions-count');
+                
+                if (data.questions && data.questions.length > 0) {
+                    count.textContent = `${data.questions.length} سؤال`;
+                    list.innerHTML = data.questions.map(q => `
+                        <div class="question-item">
+                            <div class="question-header">
+                                <div class="question-num">${q.question_number}</div>
+                                <div class="question-text">${q.question_text}</div>
+                                <span class="question-type-badge">${getQuestionTypeLabel(q.question_type)}</span>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteQuestion(${examId}, ${q.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            ${q.options && q.options.length > 0 ? `
+                                <div class="options-grid">
+                                    ${q.options.map(o => `
+                                        <div class="option-item ${o.is_correct ? 'correct' : ''}">
+                                            <span class="option-label">${o.label}</span>
+                                            <span>${o.text}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    count.textContent = '0 سؤال';
+                    list.innerHTML = '<p style="text-align: center; color: #8892b0; padding: 2rem;">لا توجد أسئلة بعد</p>';
+                }
+            } catch (err) {
+                showToast('خطأ في تحميل الأسئلة', 'error');
+            }
+        }
+        
+        function getQuestionTypeLabel(type) {
+            const labels = { 'mcq': 'اختيار متعدد', 'true_false': 'صح/خطأ', 'text': 'نصي' };
+            return labels[type] || type;
+        }
+        
+        function toggleOptions() {
+            const type = document.getElementById('q-type').value;
+            document.getElementById('mcq-options').style.display = type === 'mcq' ? 'block' : 'none';
+            document.getElementById('tf-options').style.display = type === 'true_false' ? 'block' : 'none';
+        }
+        
+        async function addQuestion(event) {
+            event.preventDefault();
+            
+            const examId = document.getElementById('current-exam-id').value;
+            const qType = document.getElementById('q-type').value;
+            
+            const data = {
+                question_text: document.getElementById('q-text').value,
+                question_type: qType,
+                marks: parseFloat(document.getElementById('q-marks').value)
+            };
+            
+            if (qType === 'mcq') {
+                const correctOption = document.querySelector('input[name="correct-option"]:checked');
+                const correctIndex = correctOption ? parseInt(correctOption.value) : 0;
+                
+                data.options = [
+                    { label: 'A', text: document.getElementById('opt-a').value, is_correct: correctIndex === 0 },
+                    { label: 'B', text: document.getElementById('opt-b').value, is_correct: correctIndex === 1 },
+                    { label: 'C', text: document.getElementById('opt-c').value, is_correct: correctIndex === 2 },
+                    { label: 'D', text: document.getElementById('opt-d').value, is_correct: correctIndex === 3 }
+                ].filter(o => o.text.trim() !== '');
+            } else if (qType === 'true_false') {
+                const tfAnswer = document.querySelector('input[name="tf-answer"]:checked');
+                data.correct_boolean = tfAnswer ? tfAnswer.value === 'true' : true;
+            }
+            
+            try {
+                const response = await fetch(`/api/exams-api/${examId}/questions/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('تمت إضافة السؤال', 'success');
+                    document.getElementById('question-form').reset();
+                    document.getElementById('opt-a-correct').checked = true;
+                    await loadQuestions(examId);
+                    loadExams(); // تحديث العدد
+                } else {
+                    showToast(result.error || 'خطأ', 'error');
+                }
+            } catch (err) {
+                showToast('خطأ في الاتصال', 'error');
+            }
+        }
+        
+        async function deleteQuestion(examId, questionId) {
+            if (!confirm('حذف هذا السؤال؟')) return;
+            
+            try {
+                const response = await fetch(`/api/exams-api/${examId}/questions/${questionId}/`, { method: 'DELETE' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('تم حذف السؤال', 'success');
+                    await loadQuestions(examId);
+                    loadExams();
+                }
+            } catch (err) {
+                showToast('خطأ في الحذف', 'error');
+            }
+        }
+        
+        // Export
+        async function exportExam(examId, format) {
+            showToast('جاري التصدير...', 'info');
+            
+            try {
+                const response = await fetch(`/api/exams/${examId}/export/${format}/`);
+                if (!response.ok) throw new Error('فشل التصدير');
+                
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `exam_${examId}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                
+                showToast('تم التصدير بنجاح!', 'success');
+            } catch (err) {
+                showToast('خطأ في التصدير', 'error');
+            }
+        }
+        
+        // Toast
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} active`;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+    </script>
+</body>
+</html>

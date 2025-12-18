@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُصمم البابل شيت المتقدم</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Updated: 2025-12-08 09:37 - Fixed print and bubble sizes -->
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #1a1a2e; min-height: 100vh; overflow: hidden; }
+        
+        .designer-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr 320px;
+            grid-template-rows: 56px 1fr;
+            height: 100vh;
+        }
+        
+        /* Toolbar */
+        .toolbar {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            display: flex;
+            align-items: center;
+            padding: 0 1rem;
+            gap: 0.75rem;
+            border-bottom: 2px solid #00d9ff;
+        }
+        
+        .toolbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #00d9ff;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding-left: 1rem;
+            border-left: 1px solid #0f3460;
+            margin-left: auto;
+        }
+        
+        .toolbar-group { display: flex; gap: 0.5rem; }
+        
+        .toolbar-btn {
+            background: #0f3460;
+            color: white;
+            border: 1px solid #1a4d8c;
+            padding: 0.5rem 0.875rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: inherit;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+            color: #00d9ff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #0f3460;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .element-category { margin-bottom: 1rem; }
+        
+        .category-title {
+            color: #8892b0;
+            font-size: 0.65rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .element-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.4rem;
+        }
+        
+        .element-item {
+            background: linear-gradient(135deg, #0f3460, #1a4d8c);
+            border: 1px solid #1a4d8c;
+            border-radius: 8px;
+            padding: 0.6rem 0.4rem;
+            text-align: center;
+            cursor: grab;
+            transition: all 0.2s;
+            color: white;
+        }
+        
+        .element-item:hover {
+            border-color: #00d9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 217, 255, 0.2);
+        }
+        
+        .element-item:active { cursor: grabbing; }
+        
+        .element-item i {
+            font-size: 1.25rem;
+            margin-bottom: 0.2rem;
+            display: block;
+            color: #00d9ff;
+        }
+        
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 1.5rem;
+            position: relative;
+        }
+        
+        .paper-container { position: relative; }
+        
+        .paper-preview {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            position: relative;
+            transform-origin: center center;
+            margin: auto;
+            border: 2px solid #000;
+            box-sizing: border-box;
+        }
+        
+        /* OMR Reading Area - Internal safe zone */
+        .paper-preview::before {
+            content: '';
+            position: absolute;
+            top: 15mm;
+            left: 10mm;
+            right: 10mm;
+            bottom: 15mm;
+            border: 1px solid #333;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        /* Draggable Elements on Paper */
+        .paper-element {
+            position: absolute;
+            cursor: move;
+            border: 2px dashed transparent;
+            transition: border-color 0.2s;
+            user-select: none;
+        }
+        
+        .paper-element:hover { border-color: #2196f3; }
+        .paper-element.selected { border-color: #00d9ff; background: rgba(0, 217, 255, 0.05); }
+        
+        .paper-element .resize-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #00d9ff;
+            border: 2px solid white;
+            border-radius: 50%;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .paper-element.selected .resize-handle { display: block; }
+        .paper-element .resize-handle.se { bottom: -7px; right: -7px; cursor: se-resize; }
+        .paper-element .resize-handle.sw { bottom: -7px; left: -7px; cursor: sw-resize; }
+        .paper-element .resize-handle.ne { top: -7px; right: -7px; cursor: ne-resize; }
+        .paper-element .resize-handle.nw { top: -7px; left: -7px; cursor: nw-resize; }
+        .paper-element .resize-handle:hover { 
+            background: #00ff88; 
+            transform: scale(1.2);
+            transition: all 0.2s;
+        }
+        
+        .paper-element .delete-btn {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            font-size: 12px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .paper-element.selected .delete-btn { display: flex; }
+        
+        .paper-element .upload-btn {
+            position: absolute;
+            top: -12px;
+            right: 16px;
+            width: 24px;
+            height: 24px;
+            background: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            font-size: 11px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .paper-element.selected .upload-btn { display: flex; }
+        
+        /* Element Styles */
+        .el-header {
+            text-align: center;
+            padding: 15px;
+            border-bottom: 2px solid #000;
+        }
+        
+        .el-header h1 { font-size: 20px; margin-bottom: 5px; }
+        .el-header p { font-size: 12px; color: #666; }
+        
+        .el-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border: 1px dashed #ccc;
+        }
+        
+        .el-logo i { font-size: 32px; color: #999; }
+        
+        .el-student-info {
+            padding: 10px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+        }
+        
+        .el-student-info .field { margin-bottom: 8px; }
+        .el-student-info label { font-weight: bold; }
+        .el-student-info .line { border-bottom: 1px solid #000; height: 20px; margin-top: 3px; }
+        
+        .el-instructions {
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+        
+        .el-student-id {
+            display: flex;
+            gap: 3px;
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+        }
+        
+        .el-student-id .id-col {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            align-items: center;
+        }
+        
+        .el-student-id .id-bubble {
+            width: 1.2em;
+            height: 1.2em;
+            border: 1.5px solid #000;
+            border-radius: 50%;
+            font-size: 0.7em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .el-answer-grid {
+            padding: 3%;
+            border: 1px solid #ddd;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 2%;
+        }
+        
+        .el-answer-grid .grid-title {
+            text-align: center;
+            font-size: min(3.5vw, 14px);
+            font-weight: bold;
+            padding: 2%;
+            background: #eee;
+            grid-row: 1;
+        }
+        
+        .el-answer-grid .grid-container {
+            display: grid;
+            gap: 2%;
+            grid-row: 2;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .el-answer-grid .answer-col { 
+            border: 1px solid #eee; 
+            padding: 2%;
+            display: grid;
+            grid-auto-rows: 1fr;
+            gap: 1.5%;
+            align-content: stretch;
+        }
+        
+        .el-answer-grid .answer-row {
+            display: grid;
+            grid-template-columns: minmax(15px, 0.8fr) 4fr;
+            align-items: center;
+            gap: 3%;
+            width: 100%;
+        }
+        
+        .el-answer-grid .q-num {
+            font-size: min(2.5vw, 11px);
+            font-weight: bold;
+            text-align: center;
+            justify-self: end;
+        }
+        
+        .el-answer-grid .bubbles { 
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 3%;
+            align-items: center;
+        }
+        
+        .el-answer-grid .bubble {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: none;
+            min-width: 0;
+            border: 1.5px solid #000;
+            border-radius: 50%;
+            font-size: min(2vw, 10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .el-answer-grid .bubble.square { border-radius: 2px; }
+        
+        .el-barcode {
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .el-barcode .bars {
+            height: 40px;
+            background: repeating-linear-gradient(90deg, #000 0px, #000 2px, #fff 2px, #fff 4px);
+        }
+        
+        .el-barcode .code { font-size: 10px; margin-top: 5px; font-family: monospace; }
+        
+        .el-qrcode {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .el-qrcode i { font-size: 48px; }
+        
+        .el-fiducial {
+            background: #000;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        /* Fixed Corner Registration Marks */
+        .registration-mark {
+            position: absolute;
+            width: 8mm;
+            height: 8mm;
+            background: #000;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        .registration-mark.top-left { top: 5mm; left: 5mm; }
+        .registration-mark.top-right { top: 5mm; right: 5mm; }
+        .registration-mark.bottom-left { bottom: 5mm; left: 5mm; }
+        .registration-mark.bottom-right { bottom: 5mm; right: 5mm; }
+        
+        .registration-mark::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2mm;
+            height: 2mm;
+            background: white;
+            border-radius: 50%;
+        }
+        
+        /* Properties Panel */
+        .properties-panel {
+            background: #16213e;
+            padding: 0.75rem;
+            overflow-y: auto;
+            border-right: 1px solid #0f3460;
+        }
+        
+        .prop-section { margin-bottom: 1rem; }
+        
+        .prop-section-title {
+            color: #00d9ff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .prop-group { margin-bottom: 0.75rem; }
+        
+        .prop-label {
+            color: #8892b0;
+            font-size: 0.7rem;
+            margin-bottom: 0.2rem;
+            display: block;
+        }
+        
+        .prop-input {
+            width: 100%;
+            background: #0f3460;
+            border: 1px solid #1a4d8c;
+            color: white;
+            padding: 0.4rem;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.8rem;
+        }
+        
+        .prop-input:focus { outline: none; border-color: #00d9ff; }
+        
+        .prop-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+        
+        .prop-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ccc;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        
+        .prop-checkbox input { width: 16px; height: 16px; }
+        
+        .apply-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #00d9ff, #00b8d9);
+            color: #0a0a14;
+            border: none;
+            padding: 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+        
+        .apply-btn:hover { background: linear-gradient(135deg, #00b8d9, #00a0c0); }
+        
+        /* Templates Modal */
+        .templates-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .templates-modal.active { display: flex; }
+        
+        .templates-content {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #00d9ff;
+        }
+        
+        .templates-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .templates-header h2 {
+            color: #00d9ff;
+            font-size: 1.5rem;
+        }
+        
+        .close-modal {
+            background: #f44336;
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        .templates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .template-card {
+            background: linear-gradient(135deg, #0f3460, #1a4d8c);
+            border: 2px solid #1a4d8c;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .template-card:hover {
+            border-color: #00d9ff;
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.3);
+        }
+        
+        .template-card .icon {
+            font-size: 3rem;
+            color: #00d9ff;
+            margin-bottom: 0.5rem;
+        }
+        
+        .template-card .name {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+        
+        .template-card .desc {
+            color: #8892b0;
+            font-size: 0.75rem;
+        }
+        
+        /* No Selection */
+        .no-selection {
+            text-align: center;
+            color: #8892b0;
+            padding: 2rem 1rem;
+        }
+        
+        .no-selection i { font-size: 3rem; margin-bottom: 1rem; display: block; opacity: 0.5; }
+        
+        /* Element Properties */
+        .element-props { display: none; }
+        .element-props.active { display: block; }
+        
+        /* Zoom Controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(22, 33, 62, 0.95);
+            padding: 0.5rem;
+            border-radius: 8px;
+            border: 1px solid #0f3460;
+        }
+        
+        .zoom-btn {
+            background: #0f3460;
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .zoom-btn:hover { background: #1a4d8c; }
+        .zoom-level { color: white; padding: 0 0.75rem; display: flex; align-items: center; font-size: 0.85rem; }
+        
+        /* Print Styles - Production Quality */
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+            
+            .designer-layout {
+                display: block !important;
+                width: 210mm !important;
+                height: 297mm !important;
+            }
+            
+            .toolbar, .elements-panel, .properties-panel, .zoom-controls {
+                display: none !important;
+                visibility: hidden !important;
+            }
+            
+            .canvas-area {
+                display: block !important;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            
+            .paper-container {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .paper-preview {
+                width: 210mm !important;
+                min-height: 297mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                transform: none !important;
+                position: relative !important;
+                page-break-after: always;
+                border: 2px solid #000 !important;
+            }
+            
+            .paper-preview::before {
+                border-color: #000 !important;
+            }
+            
+            .paper-element {
+                border: none !important;
+                background: transparent !important;
+            }
+            
+            .paper-element .resize-handle,
+            .paper-element .delete-btn,
+            .paper-element .upload-btn {
+                display: none !important;
+                visibility: hidden !important;
+            }
+            
+            .el-header, .el-student-info, .el-instructions,
+            .el-student-id, .el-answer-grid, .el-barcode, .el-qrcode {
+                background: white !important;
+            }
+            
+            .el-logo {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            
+            .el-fiducial,
+            .registration-mark {
+                background: #000 !important;
+            }
+            
+            .bubble, .id-bubble {
+                border-color: #000 !important;
+            }
+            
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="designer-layout">
+        <!-- Toolbar -->
+        <header class="toolbar">
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="btn-new"><i class="fas fa-file"></i> جديد</button>
+                <button class="toolbar-btn" id="btn-save"><i class="fas fa-save"></i> حفظ</button>
+                <button class="toolbar-btn" id="btn-load"><i class="fas fa-folder-open"></i> فتح</button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="btn-undo"><i class="fas fa-undo"></i></button>
+                <button class="toolbar-btn" id="btn-redo"><i class="fas fa-redo"></i></button>
+            </div>
+            
+            <div class="toolbar-group">
+                <button class="toolbar-btn primary" id="btn-export"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+                <button class="toolbar-btn success" id="btn-print"><i class="fas fa-print"></i> طباعة</button>
+            </div>
+            
+            <div class="toolbar-brand">
+                <i class="fas fa-check-double"></i>
+                مُصمم البابل شيت
+            </div>
+        </header>
+        
+        <!-- Elements Panel -->
+        <aside class="elements-panel">
+            <h3 class="panel-title"><i class="fas fa-shapes"></i> العناصر</h3>
+            
+            <div class="element-category">
+                <div class="category-title">عناصر الصفحة</div>
+                <div class="element-grid">
+                    <div class="element-item" draggable="true" data-type="header">
+                        <i class="fas fa-heading"></i>
+                        <span>عنوان</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="logo">
+                        <i class="fas fa-image"></i>
+                        <span>شعار</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="student_info">
+                        <i class="fas fa-user"></i>
+                        <span>بيانات الطالب</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="instructions">
+                        <i class="fas fa-info-circle"></i>
+                        <span>تعليمات</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="element-category">
+                <div class="category-title">شبكة الإجابات</div>
+                <div class="element-grid">
+                    <div class="element-item" draggable="true" data-type="answer_grid">
+                        <i class="fas fa-th"></i>
+                        <span>MCQ عادي</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="true_false">
+                        <i class="fas fa-check-circle"></i>
+                        <span>صح / خطأ</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="element-category">
+                <div class="category-title">رقم الطالب</div>
+                <div class="element-grid">
+                    <div class="element-item" draggable="true" data-type="student_id">
+                        <i class="fas fa-id-card"></i>
+                        <span>دوائر الرقم</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="element-category">
+                <div class="category-title">التعريف</div>
+                <div class="element-grid">
+                    <div class="element-item" draggable="true" data-type="barcode">
+                        <i class="fas fa-barcode"></i>
+                        <span>باركود</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="qrcode">
+                        <i class="fas fa-qrcode"></i>
+                        <span>QR Code</span>
+                    </div>
+                    <div class="element-item" draggable="true" data-type="fiducial">
+                        <i class="fas fa-square"></i>
+                        <span>علامة مرجعية</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Templates -->
+            <div class="templates-section">
+                <div class="category-title">قوالب جاهزة</div>
+                <button class="template-btn" id="btn-show-templates">
+                    <i class="fas fa-layer-group"></i> عرض جميع القوالب
+                </button>
+                <button class="template-btn" id="template-50q">
+                    <i class="fas fa-magic"></i> قالب 50 سؤال
+                </button>
+                <button class="template-btn blue" id="template-100q">
+                    <i class="fas fa-star"></i> قالب 100 سؤال
+                </button>
+                <button class="template-btn purple" id="template-tf">
+                    <i class="fas fa-check"></i> قالب صح/خطأ
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Canvas Area -->
+        <main class="canvas-area">
+            <div class="paper-container">
+                <div class="paper-preview" id="paper"></div>
+            </div>
+            
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoom-out"><i class="fas fa-minus"></i></button>
+                <span class="zoom-level" id="zoom-level">100%</span>
+                <button class="zoom-btn" id="zoom-in"><i class="fas fa-plus"></i></button>
+                <button class="zoom-btn" id="zoom-fit"><i class="fas fa-compress"></i></button>
+            </div>
+        </main>
+        
+        <!-- Properties Panel -->
+        <aside class="properties-panel">
+            <h3 class="panel-title"><i class="fas fa-sliders-h"></i> الخصائص</h3>
+            
+            <!-- No Selection -->
+            <div class="no-selection" id="no-selection">
+                <i class="fas fa-mouse-pointer"></i>
+                <p>اختر عنصراً على الورقة لتعديل خصائصه</p>
+            </div>
+            
+            <!-- Answer Grid Properties -->
+            <div class="element-props" id="props-answer_grid">
+                <div class="prop-section">
+                    <div class="prop-section-title">إعدادات الشبكة</div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الأسئلة</label>
+                        <input type="number" class="prop-input" id="grid-questions" value="25" min="1" max="100">
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الاختيارات</label>
+                        <select class="prop-input" id="grid-choices">
+                            <option value="3">3 اختيارات</option>
+                            <option value="4" selected>4 اختيارات</option>
+                            <option value="5">5 اختيارات</option>
+                            <option value="6">6 اختيارات</option>
+                        </select>
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الأعمدة</label>
+                        <select class="prop-input" id="grid-columns">
+                            <option value="1">عمود واحد</option>
+                            <option value="2" selected>عمودين</option>
+                            <option value="3">3 أعمدة</option>
+                            <option value="4">4 أعمدة</option>
+                        </select>
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">شكل الفقاعة</label>
+                        <select class="prop-input" id="grid-shape">
+                            <option value="circle">دائرة</option>
+                            <option value="square">مربع</option>
+                        </select>
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">تسميات الاختيارات</label>
+                        <select class="prop-input" id="grid-labels">
+                            <option value="arabic">عربي (أ ب ج د)</option>
+                            <option value="english">إنجليزي (A B C D)</option>
+                            <option value="numbers">أرقام (1 2 3 4)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">رقم البداية</label>
+                        <input type="number" class="prop-input" id="grid-start" value="1" min="1">
+                    </div>
+                    
+                    <button class="apply-btn" id="apply-grid">تطبيق التغييرات</button>
+                </div>
+                
+                <div class="prop-section">
+                    <div class="prop-section-title">الموضع والحجم</div>
+                    <div class="prop-row">
+                        <div class="prop-group">
+                            <label class="prop-label">X (مم)</label>
+                            <input type="number" class="prop-input" id="grid-x" value="20">
+                        </div>
+                        <div class="prop-group">
+                            <label class="prop-label">Y (مم)</label>
+                            <input type="number" class="prop-input" id="grid-y" value="100">
+                        </div>
+                    </div>
+                    <div class="prop-row">
+                        <div class="prop-group">
+                            <label class="prop-label">العرض (مم)</label>
+                            <input type="number" class="prop-input" id="grid-width" value="170">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- True/False Properties -->
+            <div class="element-props" id="props-true_false">
+                <div class="prop-section">
+                    <div class="prop-section-title">إعدادات صح/خطأ</div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الأسئلة</label>
+                        <input type="number" class="prop-input" id="tf-questions" value="20" min="1" max="100">
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الأعمدة</label>
+                        <select class="prop-input" id="tf-columns">
+                            <option value="1">عمود واحد</option>
+                            <option value="2" selected>عمودين</option>
+                        </select>
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">التسميات</label>
+                        <select class="prop-input" id="tf-labels">
+                            <option value="tf-arabic">صح / خطأ</option>
+                            <option value="tf-english">T / F</option>
+                            <option value="yn-arabic">نعم / لا</option>
+                        </select>
+                    </div>
+                    
+                    <button class="apply-btn" id="apply-tf">تطبيق التغييرات</button>
+                </div>
+            </div>
+            
+            <!-- Student ID Properties -->
+            <div class="element-props" id="props-student_id">
+                <div class="prop-section">
+                    <div class="prop-section-title">إعدادات رقم الطالب</div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">عدد الخانات</label>
+                        <input type="number" class="prop-input" id="sid-digits" value="8" min="4" max="12">
+                    </div>
+                    
+                    <button class="apply-btn" id="apply-sid">تطبيق التغييرات</button>
+                </div>
+            </div>
+            
+            <!-- Header Properties -->
+            <div class="element-props" id="props-header">
+                <div class="prop-section">
+                    <div class="prop-section-title">إعدادات العنوان</div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">العنوان الرئيسي</label>
+                        <input type="text" class="prop-input" id="header-title" value="ورقة إجابة الامتحان">
+                    </div>
+                    
+                    <div class="prop-group">
+                        <label class="prop-label">العنوان الفرعي</label>
+                        <input type="text" class="prop-input" id="header-subtitle" value="المادة: _____ | الصف: _____">
+                    </div>
+                    
+                    <button class="apply-btn" id="apply-header">تطبيق التغييرات</button>
+                </div>
+            </div>
+            
+            <!-- Page Settings -->
+            <div class="prop-section" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #0f3460;">
+                <div class="prop-section-title">إعدادات الورقة</div>
+                
+                <div class="prop-group">
+                    <label class="prop-label">حجم الورقة</label>
+                    <select class="prop-input" id="page-size">
+                        <option value="A4">A4</option>
+                        <option value="A3">A3</option>
+                        <option value="Letter">Letter</option>
+                    </select>
+                </div>
+                
+                <div class="prop-group">
+                    <label class="prop-label">الاتجاه</label>
+                    <select class="prop-input" id="page-orientation">
+                        <option value="portrait">عمودي</option>
+                        <option value="landscape">أفقي</option>
+                    </select>
+                </div>
+            </div>
+        </aside>
+    </div>
+    
+    <!-- Templates Modal -->
+    <div class="templates-modal" id="templates-modal">
+        <div class="templates-content">
+            <div class="templates-header">
+                <h2><i class="fas fa-layer-group"></i> القوالب الجاهزة</h2>
+                <button class="close-modal" id="close-templates"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="templates-grid">
+                <div class="template-card" data-template="standard-100">
+                    <div class="icon"><i class="fas fa-file-alt"></i></div>
+                    <div class="name">نموذج OMR قياسي</div>
+                    <div class="desc">100 سؤال - نموذج احترافي كامل</div>
+                </div>
+                <div class="template-card" data-template="simple-50">
+                    <div class="icon"><i class="fas fa-magic"></i></div>
+                    <div class="name">نموذج بسيط 50</div>
+                    <div class="desc">50 سؤال - سريع ومباشر</div>
+                </div>
+                <div class="template-card" data-template="simple-100">
+                    <div class="icon"><i class="fas fa-star"></i></div>
+                    <div class="name">100 سؤال بسيط</div>
+                    <div class="desc">4 أعمدة × 25 سؤال</div>
+                </div>
+                <div class="template-card" data-template="true-false">
+                    <div class="icon"><i class="fas fa-check"></i></div>
+                    <div class="name">صح / خطأ</div>
+                    <div class="desc">50 سؤال صح وخطأ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    class BubbleSheetDesigner {
+        constructor() {
+            this.paper = document.getElementById('paper');
+            this.elements = [];
+            this.selectedElement = null;
+            this.elementIdCounter = 0;
+            this.zoom = 0.58;
+            this.isDragging = false;
+            this.isResizing = false;
+            this.resizeHandle = null;
+            this.resizeElement = null;
+            this.resizeDiv = null;
+            this.resizeStart = { x: 0, y: 0, width: 0, height: 0, elX: 0, elY: 0 };
+            this.dragOffset = { x: 0, y: 0 };
+            
+            this.init();
+        }
+        
+        init() {
+            this.dragElement = null;
+            this.dragDiv = null;
+            
+            this.initDragDrop();
+            this.initGlobalDrag();
+            this.initZoom();
+            this.initToolbar();
+            this.initTemplates();
+            this.addRegistrationMarks();
+            this.setZoom(this.zoom);
+            
+            // Auto-fit on window resize
+            window.addEventListener('resize', () => {
+                this.autoFitZoom();
+            });
+            
+            // Click outside to deselect
+            this.paper.addEventListener('click', (e) => {
+                if (e.target === this.paper) this.deselect();
+            });
+        }
+
+        
+        // Drag & Drop from panel
+        initDragDrop() {
+            document.querySelectorAll('.element-item').forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('type', item.dataset.type);
+                });
+            });
+            
+            this.paper.addEventListener('dragover', (e) => e.preventDefault());
+            this.paper.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const type = e.dataTransfer.getData('type');
+                if (!type) return;
+                
+                const rect = this.paper.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / this.zoom;
+                const y = (e.clientY - rect.top) / this.zoom;
+                
+                this.addElement(type, x, y);
+            });
+        }
+        
+        addElement(type, x = null, y = null, config = {}) {
+            const id = `el-${++this.elementIdCounter}`;
+            const defaults = this.getDefaults(type);
+            
+            // Find empty position if not specified
+            if (x === null || y === null) {
+                const pos = this.findEmptyPosition(defaults.width, defaults.height);
+                x = pos.x;
+                y = pos.y;
+            } else {
+                // Convert from drop position
+                x = (x / 3.78) - (defaults.width / 2);
+                y = (y / 3.78) - (defaults.height / 2);
+            }
+            
+            // Snap to grid (5mm)
+            x = Math.round(x / 5) * 5;
+            y = Math.round(y / 5) * 5;
+            
+            // Keep within bounds
+            x = Math.max(5, Math.min(x, 190 - defaults.width));
+            y = Math.max(5, Math.min(y, 280 - defaults.height));
+            
+            const element = {
+                id,
+                type,
+                x,
+                y,
+                width: defaults.width,
+                height: defaults.height,
+                config: { ...defaults.config, ...config }
+            };
+            
+            this.elements.push(element);
+            this.renderElement(element);
+            this.select(id);
+            
+            return element;
+        }
+        
+        findEmptyPosition(width, height) {
+            const gridSize = 10;
+            const maxX = 195 - width;
+            const maxY = 290 - height;
+            
+            // Find the lowest occupied Y position
+            let lowestY = 0;
+            for (const el of this.elements) {
+                const bottom = el.y + el.height;
+                if (bottom > lowestY) lowestY = bottom;
+            }
+            
+            // Try below existing elements first
+            const startY = Math.min(lowestY + 10, maxY);
+            
+            // Search for empty position starting from bottom of content
+            for (let y = startY; y >= 10; y -= gridSize) {
+                for (let x = 15; x < maxX; x += gridSize) {
+                    if (!this.checkOverlap(x, y, width, height)) {
+                        return { x, y };
+                    }
+                }
+            }
+            
+            // If no space, try from top
+            for (let y = 10; y < maxY; y += gridSize) {
+                for (let x = 15; x < maxX; x += gridSize) {
+                    if (!this.checkOverlap(x, y, width, height)) {
+                        return { x, y };
+                    }
+                }
+            }
+            
+            // Fallback: place at bottom
+            return { x: 20, y: Math.min(lowestY + 10, maxY) };
+        }
+        
+        checkOverlap(x, y, w, h) {
+            const margin = 5;
+            for (const el of this.elements) {
+                const overlapX = x < el.x + el.width + margin && x + w + margin > el.x;
+                const overlapY = y < el.y + el.height + margin && y + h + margin > el.y;
+                if (overlapX && overlapY) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        
+        getDefaults(type) {
+            const defaults = {
+                header: { width: 170, height: 50, config: { title: 'ورقة إجابة الامتحان', subtitle: 'المادة: _____ | الصف: _____ | التاريخ: _____' } },
+                logo: { width: 40, height: 40, config: {} },
+                student_info: { width: 80, height: 50, config: {} },
+                instructions: { width: 170, height: 40, config: { text: 'التعليمات: ظلل الدائرة المناسبة باستخدام قلم رصاص. لتغيير إجابتك، امسح جيداً.' } },
+                student_id: { width: 80, height: 50, config: { digits: 8 } },
+                answer_grid: { width: 170, height: 150, config: { questions: 25, choices: 4, columns: 2, shape: 'circle', labels: 'arabic', start: 1 } },
+                true_false: { width: 170, height: 100, config: { questions: 20, columns: 2, labels: 'tf-arabic' } },
+                barcode: { width: 60, height: 25, config: { value: '123456789' } },
+                qrcode: { width: 30, height: 30, config: { value: 'EXAM-001' } },
+                fiducial: { width: 8, height: 8, config: {} }
+            };
+            return defaults[type] || { width: 50, height: 50, config: {} };
+        }
+        
+        renderElement(element) {
+            const div = document.createElement('div');
+            div.id = element.id;
+            div.className = 'paper-element';
+            div.dataset.type = element.type;
+            div.style.cssText = `left:${element.x}mm; top:${element.y}mm; width:${element.width}mm; height:${element.height}mm;`;
+            
+            // Add upload button for logo elements
+            const uploadBtn = element.type === 'logo' ? '<button class="upload-btn" title="رفع/تغيير الصورة"><i class="fas fa-upload"></i></button>' : '';
+            
+            div.innerHTML = this.getElementHTML(element) + `
+                <div class="resize-handle nw"></div>
+                <div class="resize-handle ne"></div>
+                <div class="resize-handle sw"></div>
+                <div class="resize-handle se"></div>
+                ${uploadBtn}
+                <button class="delete-btn"><i class="fas fa-times"></i></button>
+            `;
+            
+            this.addElementEvents(div, element);
+            this.paper.appendChild(div);
+        }
+        
+        getElementHTML(element) {
+            const { type, config } = element;
+            
+            switch(type) {
+                case 'header':
+                    return `<div class="el-header"><h1>${config.title}</h1><p>${config.subtitle}</p></div>`;
+                    
+                case 'logo':
+                    if (config.imageUrl) {
+                        return `<div class="el-logo" style="width:100%;height:100%;background-image:url('${config.imageUrl}');background-size:contain;background-repeat:no-repeat;background-position:center;"></div>`;
+                    }
+                    return `<div class="el-logo" style="width:100%;height:100%;"><i class="fas fa-image"></i></div>`;
+                    
+                case 'student_info':
+                    return `<div class="el-student-info">
+                        <div class="field"><label>الاسم:</label><div class="line"></div></div>
+                        <div class="field"><label>رقم الجلوس:</label><div class="line"></div></div>
+                    </div>`;
+                    
+                case 'instructions':
+                    return `<div class="el-instructions">${config.text}</div>`;
+                    
+                case 'student_id':
+                    return this.renderStudentId(config.digits);
+                    
+                case 'answer_grid':
+                    return this.renderAnswerGrid(config);
+                    
+                case 'true_false':
+                    return this.renderTrueFalse(config);
+                    
+                case 'barcode':
+                    return `<div class="el-barcode"><div class="bars"></div><div class="code">${config.value}</div></div>`;
+                    
+                case 'qrcode':
+                    return `<div class="el-qrcode" style="width:100%;height:100%;"><i class="fas fa-qrcode"></i></div>`;
+                    
+                case 'fiducial':
+                    return `<div class="el-fiducial" style="width:100%;height:100%;"></div>`;
+                    
+                default:
+                    return `<div>${type}</div>`;
+            }
+        }
+        
+        renderStudentId(digits) {
+            let html = '<div class="el-student-id">';
+            for (let d = 0; d < digits; d++) {
+                html += '<div class="id-col">';
+                for (let n = 0; n <= 9; n++) {
+                    html += `<div class="id-bubble">${n}</div>`;
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            return html;
+        }
+        
+        renderAnswerGrid(config) {
+            const { questions, choices, columns, shape, labels, start } = config;
+            const labelSets = {
+                arabic: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'],
+                english: ['A', 'B', 'C', 'D', 'E', 'F'],
+                numbers: ['1', '2', '3', '4', '5', '6']
+            };
+            const choiceLabels = labelSets[labels] || labelSets.arabic;
+            const shapeClass = shape === 'square' ? 'square' : '';
+            const perCol = Math.ceil(questions / columns);
+            
+            let html = `<div class="el-answer-grid"><div class="grid-title">الإجابات</div><div class="grid-container" style="grid-template-columns: repeat(${columns}, 1fr);">`;
+            
+            for (let col = 0; col < columns; col++) {
+                html += '<div class="answer-col">';
+                for (let row = 0; row < perCol; row++) {
+                    const qNum = col * perCol + row + start;
+                    if (qNum >= start + questions) break;
+                    
+                    html += `<div class="answer-row"><span class="q-num">${qNum}</span><div class="bubbles">`;
+                    for (let c = 0; c < choices; c++) {
+                        html += `<div class="bubble ${shapeClass}">${choiceLabels[c]}</div>`;
+                    }
+                    html += '</div></div>';
+                }
+                html += '</div>';
+            }
+            
+            html += '</div></div>';
+            return html;
+        }
+        
+        renderTrueFalse(config) {
+            const { questions, columns, labels } = config;
+            const labelSets = {
+                'tf-arabic': ['صح', 'خطأ'],
+                'tf-english': ['T', 'F'],
+                'yn-arabic': ['نعم', 'لا']
+            };
+            const choiceLabels = labelSets[labels] || labelSets['tf-arabic'];
+            const perCol = Math.ceil(questions / columns);
+            
+            let html = `<div class="el-answer-grid"><div class="grid-title">صح / خطأ</div><div class="grid-container" style="grid-template-columns: repeat(${columns}, 1fr);">`;
+            
+            for (let col = 0; col < columns; col++) {
+                html += '<div class="answer-col">';
+                for (let row = 0; row < perCol; row++) {
+                    const qNum = col * perCol + row + 1;
+                    if (qNum > questions) break;
+                    
+                    html += `<div class="answer-row"><span class="q-num">${qNum}</span><div class="bubbles">`;
+                    for (let c = 0; c < 2; c++) {
+                        html += `<div class="bubble">${choiceLabels[c]}</div>`;
+                    }
+                    html += '</div></div>';
+                }
+                html += '</div>';
+            }
+            
+            html += '</div></div>';
+            return html;
+        }
+        
+        addElementEvents(div, element) {
+            // Prevent interaction with registration marks
+            if (element.id && element.id.startsWith('reg-mark-')) {
+                return;
+            }
+            
+            // Select and start drag
+            div.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('resize-handle') || 
+                    e.target.classList.contains('delete-btn') ||
+                    e.target.classList.contains('upload-btn') ||
+                    e.target.tagName === 'I') return;
+                
+                this.select(element.id);
+                this.isDragging = true;
+                this.dragElement = element;
+                this.dragDiv = div;
+                
+                // Bring to front
+                div.style.zIndex = 1000;
+                
+                const rect = div.getBoundingClientRect();
+                this.dragOffset.x = e.clientX - rect.left;
+                this.dragOffset.y = e.clientY - rect.top;
+                
+                e.preventDefault();
+                e.stopPropagation();
+            });
+            
+            // Bind all other events (logo upload, resize, delete)
+            this.bindElementEvents(div, element);
+        }
+        
+        // Global mouse move handler (called once in init)
+        initGlobalDrag() {
+            document.addEventListener('mousemove', (e) => {
+                // Handle dragging
+                if (this.isDragging && this.dragElement && this.dragDiv) {
+                    const paperRect = this.paper.getBoundingClientRect();
+                    let x = (e.clientX - paperRect.left - this.dragOffset.x) / this.zoom;
+                    let y = (e.clientY - paperRect.top - this.dragOffset.y) / this.zoom;
+                    
+                    // Convert px to mm
+                    x = x / 3.78;
+                    y = y / 3.78;
+                    
+                    // Snap to 5mm grid
+                    x = Math.round(x / 5) * 5;
+                    y = Math.round(y / 5) * 5;
+                    
+                    // Keep within bounds
+                    x = Math.max(0, Math.min(x, 200 - this.dragElement.width));
+                    y = Math.max(0, Math.min(y, 290 - this.dragElement.height));
+                    
+                    this.dragElement.x = x;
+                    this.dragElement.y = y;
+                    
+                    this.dragDiv.style.left = x + 'mm';
+                    this.dragDiv.style.top = y + 'mm';
+                }
+                
+                // Handle resizing
+                if (this.isResizing && this.resizeElement && this.resizeDiv && this.resizeHandle) {
+                    const deltaX = (e.clientX - this.resizeStart.x) / this.zoom / 3.78;
+                    const deltaY = (e.clientY - this.resizeStart.y) / this.zoom / 3.78;
+                    
+                    const handleClass = this.resizeHandle.className.split(' ').find(c => c !== 'resize-handle');
+                    const minWidth = 20;
+                    const minHeight = 20;
+                    
+                    let newX = this.resizeStart.elX;
+                    let newY = this.resizeStart.elY;
+                    let newWidth = this.resizeStart.width;
+                    let newHeight = this.resizeStart.height;
+                    
+                    // Calculate new dimensions based on handle
+                    if (handleClass === 'se') {
+                        newWidth = this.resizeStart.width + deltaX;
+                        newHeight = this.resizeStart.height + deltaY;
+                    } else if (handleClass === 'sw') {
+                        newWidth = this.resizeStart.width - deltaX;
+                        newHeight = this.resizeStart.height + deltaY;
+                        newX = this.resizeStart.elX + deltaX;
+                    } else if (handleClass === 'ne') {
+                        newWidth = this.resizeStart.width + deltaX;
+                        newHeight = this.resizeStart.height - deltaY;
+                        newY = this.resizeStart.elY + deltaY;
+                    } else if (handleClass === 'nw') {
+                        newWidth = this.resizeStart.width - deltaX;
+                        newHeight = this.resizeStart.height - deltaY;
+                        newX = this.resizeStart.elX + deltaX;
+                        newY = this.resizeStart.elY + deltaY;
+                    }
+                    
+                    // Apply minimum size
+                    if (newWidth < minWidth) {
+                        if (handleClass.includes('w')) {
+                            newX = this.resizeStart.elX + this.resizeStart.width - minWidth;
+                        }
+                        newWidth = minWidth;
+                    }
+                    if (newHeight < minHeight) {
+                        if (handleClass.includes('n')) {
+                            newY = this.resizeStart.elY + this.resizeStart.height - minHeight;
+                        }
+                        newHeight = minHeight;
+                    }
+                    
+                    // Keep within bounds
+                    newX = Math.max(0, newX);
+                    newY = Math.max(0, newY);
+                    
+                    if (newX + newWidth > 200) {
+                        newWidth = 200 - newX;
+                    }
+                    if (newY + newHeight > 290) {
+                        newHeight = 290 - newY;
+                    }
+                    
+                    // Snap to 5mm grid
+                    newWidth = Math.round(newWidth / 5) * 5;
+                    newHeight = Math.round(newHeight / 5) * 5;
+                    newX = Math.round(newX / 5) * 5;
+                    newY = Math.round(newY / 5) * 5;
+                    
+                    // Apply changes
+                    this.resizeElement.width = newWidth;
+                    this.resizeElement.height = newHeight;
+                    this.resizeElement.x = newX;
+                    this.resizeElement.y = newY;
+                    
+                    this.resizeDiv.style.width = newWidth + 'mm';
+                    this.resizeDiv.style.height = newHeight + 'mm';
+                    this.resizeDiv.style.left = newX + 'mm';
+                    this.resizeDiv.style.top = newY + 'mm';
+                }
+            });
+            
+            document.addEventListener('mouseup', () => {
+                if (this.isDragging && this.dragDiv) {
+                    this.dragDiv.style.zIndex = '';
+                }
+                
+                // Update element after resize
+                if (this.isResizing && this.resizeElement) {
+                    this.updateElement(this.resizeElement);
+                }
+                
+                this.isDragging = false;
+                this.dragElement = null;
+                this.dragDiv = null;
+                
+                this.isResizing = false;
+                this.resizeHandle = null;
+                this.resizeElement = null;
+                this.resizeDiv = null;
+            });
+        }
+
+        
+        select(id) {
+            this.deselect();
+            this.selectedElement = id;
+            
+            const div = document.getElementById(id);
+            if (div) div.classList.add('selected');
+            
+            const element = this.elements.find(e => e.id === id);
+            if (element) this.showProperties(element);
+        }
+        
+        deselect() {
+            document.querySelectorAll('.paper-element.selected').forEach(el => el.classList.remove('selected'));
+            this.selectedElement = null;
+            
+            document.getElementById('no-selection').style.display = 'block';
+            document.querySelectorAll('.element-props').forEach(p => p.classList.remove('active'));
+        }
+        
+        deleteElement(id) {
+            // Prevent deletion of registration marks
+            if (id.startsWith('reg-mark-')) {
+                alert('لا يمكن حذف علامات المحاذاة - ضرورية للتصحيح التلقائي');
+                return;
+            }
+            
+            const div = document.getElementById(id);
+            if (div) div.remove();
+            this.elements = this.elements.filter(e => e.id !== id);
+            this.deselect();
+        }
+        
+        showProperties(element) {
+            document.getElementById('no-selection').style.display = 'none';
+            document.querySelectorAll('.element-props').forEach(p => p.classList.remove('active'));
+            
+            const propsPanel = document.getElementById(`props-${element.type}`);
+            if (propsPanel) {
+                propsPanel.classList.add('active');
+                this.populateProperties(element);
+            }
+        }
+        
+        populateProperties(element) {
+            const { type, config } = element;
+            
+            if (type === 'answer_grid') {
+                document.getElementById('grid-questions').value = config.questions;
+                document.getElementById('grid-choices').value = config.choices;
+                document.getElementById('grid-columns').value = config.columns;
+                document.getElementById('grid-shape').value = config.shape;
+                document.getElementById('grid-labels').value = config.labels;
+                document.getElementById('grid-start').value = config.start;
+                document.getElementById('grid-x').value = Math.round(element.x);
+                document.getElementById('grid-y').value = Math.round(element.y);
+                document.getElementById('grid-width').value = Math.round(element.width);
+                
+                document.getElementById('apply-grid').onclick = () => this.applyGridConfig(element);
+            }
+            
+            if (type === 'true_false') {
+                document.getElementById('tf-questions').value = config.questions;
+                document.getElementById('tf-columns').value = config.columns;
+                document.getElementById('tf-labels').value = config.labels;
+                
+                document.getElementById('apply-tf').onclick = () => this.applyTFConfig(element);
+            }
+            
+            if (type === 'student_id') {
+                document.getElementById('sid-digits').value = config.digits;
+                document.getElementById('apply-sid').onclick = () => this.applySIDConfig(element);
+            }
+            
+            if (type === 'header') {
+                document.getElementById('header-title').value = config.title;
+                document.getElementById('header-subtitle').value = config.subtitle;
+                document.getElementById('apply-header').onclick = () => this.applyHeaderConfig(element);
+            }
+        }
+        
+        applyGridConfig(element) {
+            element.config.questions = parseInt(document.getElementById('grid-questions').value);
+            element.config.choices = parseInt(document.getElementById('grid-choices').value);
+            element.config.columns = parseInt(document.getElementById('grid-columns').value);
+            element.config.shape = document.getElementById('grid-shape').value;
+            element.config.labels = document.getElementById('grid-labels').value;
+            element.config.start = parseInt(document.getElementById('grid-start').value);
+            
+            // Apply position and size changes immediately
+            const newX = parseInt(document.getElementById('grid-x').value);
+            const newY = parseInt(document.getElementById('grid-y').value);
+            const newWidth = parseInt(document.getElementById('grid-width').value);
+            
+            if (!isNaN(newX)) element.x = newX;
+            if (!isNaN(newY)) element.y = newY;
+            if (!isNaN(newWidth) && newWidth >= 50) element.width = newWidth;
+            
+            this.updateElement(element);
+        }
+        
+        applyTFConfig(element) {
+            element.config.questions = parseInt(document.getElementById('tf-questions').value);
+            element.config.columns = parseInt(document.getElementById('tf-columns').value);
+            element.config.labels = document.getElementById('tf-labels').value;
+            
+            this.updateElement(element);
+        }
+        
+        applySIDConfig(element) {
+            element.config.digits = parseInt(document.getElementById('sid-digits').value);
+            this.updateElement(element);
+        }
+        
+        applyHeaderConfig(element) {
+            element.config.title = document.getElementById('header-title').value;
+            element.config.subtitle = document.getElementById('header-subtitle').value;
+            this.updateElement(element);
+        }
+        
+        updateElement(element) {
+            const div = document.getElementById(element.id);
+            if (!div) return;
+            
+            div.style.left = element.x + 'mm';
+            div.style.top = element.y + 'mm';
+            div.style.width = element.width + 'mm';
+            div.style.height = element.height + 'mm';
+            
+            // Recreate the full element with all buttons and handles
+            const uploadBtn = element.type === 'logo' ? '<button class="upload-btn" title="رفع/تغيير الصورة"><i class="fas fa-upload"></i></button>' : '';
+            
+            div.innerHTML = this.getElementHTML(element) + `
+                <div class="resize-handle nw"></div>
+                <div class="resize-handle ne"></div>
+                <div class="resize-handle sw"></div>
+                <div class="resize-handle se"></div>
+                ${uploadBtn}
+                <button class="delete-btn"><i class="fas fa-times"></i></button>
+            `;
+            
+            // Re-bind all events
+            this.bindElementEvents(div, element);
+        }
+        
+        bindElementEvents(div, element) {
+            // Logo upload button
+            if (element.type === 'logo') {
+                const uploadBtn = div.querySelector('.upload-btn');
+                if (uploadBtn) {
+                    uploadBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.uploadLogoImage(element);
+                    });
+                }
+            }
+            
+            // Resize handles
+            div.querySelectorAll('.resize-handle').forEach(handle => {
+                handle.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    
+                    this.select(element.id);
+                    this.isResizing = true;
+                    this.resizeHandle = handle;
+                    this.resizeElement = element;
+                    this.resizeDiv = div;
+                    
+                    this.resizeStart = {
+                        x: e.clientX,
+                        y: e.clientY,
+                        width: element.width,
+                        height: element.height,
+                        elX: element.x,
+                        elY: element.y
+                    };
+                });
+            });
+            
+            // Delete button
+            div.querySelector('.delete-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.deleteElement(element.id);
+            });
+        }
+        
+        // Zoom
+        initZoom() {
+            document.getElementById('zoom-in').addEventListener('click', () => this.setZoom(this.zoom + 0.1));
+            document.getElementById('zoom-out').addEventListener('click', () => this.setZoom(this.zoom - 0.1));
+            document.getElementById('zoom-fit').addEventListener('click', () => this.setZoom(0.7));
+        }
+        
+        setZoom(level) {
+            this.zoom = Math.max(0.3, Math.min(1.5, level));
+            document.querySelector('.paper-preview').style.transform = `scale(${this.zoom})`;
+            document.getElementById('zoom-level').textContent = Math.round(this.zoom * 100) + '%';
+        }
+        
+        autoFitZoom() {
+            const canvasArea = document.querySelector('.canvas-area');
+            const paper = document.querySelector('.paper-preview');
+            
+            if (!canvasArea || !paper) return;
+            
+            const canvasRect = canvasArea.getBoundingClientRect();
+            const padding = 60; // Space around paper
+            
+            // A4 dimensions in pixels at 3.78 px/mm
+            const paperWidth = 210 * 3.78;
+            const paperHeight = 297 * 3.78;
+            
+            const scaleX = (canvasRect.width - padding) / paperWidth;
+            const scaleY = (canvasRect.height - padding) / paperHeight;
+            
+            const optimalZoom = Math.min(scaleX, scaleY, 1.0);
+            this.setZoom(optimalZoom);
+        }
+        
+        // Toolbar
+        initToolbar() {
+            document.getElementById('btn-new').addEventListener('click', () => {
+                if (confirm('إنشاء ورقة جديدة؟')) {
+                    this.paper.innerHTML = '';
+                    this.elements = [];
+                    this.elementIdCounter = 0;
+                    this.addRegistrationMarks();
+                }
+            });
+            
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+            document.getElementById('btn-export').addEventListener('click', () => alert('جاري تصدير PDF...'));
+        }
+        
+        addRegistrationMarks() {
+            // Remove existing marks if any
+            document.querySelectorAll('.registration-mark').forEach(m => m.remove());
+            
+            // Add 4 corner registration marks
+            const positions = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+            positions.forEach(pos => {
+                const mark = document.createElement('div');
+                mark.className = `registration-mark ${pos}`;
+                mark.id = `reg-mark-${pos}`;
+                this.paper.appendChild(mark);
+            });
+        }
+        
+        // Templates
+        initTemplates() {
+            // Show templates modal
+            document.getElementById('btn-show-templates').addEventListener('click', () => {
+                document.getElementById('templates-modal').classList.add('active');
+            });
+            
+            // Close modal
+            document.getElementById('close-templates').addEventListener('click', () => {
+                document.getElementById('templates-modal').classList.remove('active');
+            });
+            
+            // Template cards
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const templateType = card.dataset.template;
+                    this.loadTemplateByType(templateType);
+                    document.getElementById('templates-modal').classList.remove('active');
+                });
+            });
+            
+            // Old quick buttons
+            document.getElementById('template-50q').addEventListener('click', () => this.loadTemplateByType('simple-50'));
+            document.getElementById('template-100q').addEventListener('click', () => this.loadTemplateByType('simple-100'));
+            document.getElementById('template-tf').addEventListener('click', () => this.loadTemplateByType('true-false'));
+        }
+        
+        loadTemplateByType(type) {
+            if (!confirm('هل تريد تحميل هذا القالب؟ سيتم مسح المحتوى الحالي.')) return;
+            
+            this.paper.innerHTML = '';
+            this.elements = [];
+            this.elementIdCounter = 0;
+            this.addRegistrationMarks();
+            
+            switch(type) {
+                case 'standard-100':
+                    this.loadStandardOMRTemplate();
+                    break;
+                case 'simple-50':
+                    this.loadTemplate50();
+                    break;
+                case 'simple-100':
+                    this.loadTemplate100();
+                    break;
+                case 'true-false':
+                    this.loadTemplateTF();
+                    break;
+            }
+        }
+        
+        loadStandardOMRTemplate() {
+            // Side timing marks (dots) - 51 dots on each side
+            for (let i = 0; i < 51; i++) {
+                const yPos = 22 + (i * 5);
+                this.addElement({ x: 3, y: yPos, width: 2, height: 2, type: 'fiducial', config: {} });
+                this.addElement({ x: 205, y: yPos, width: 2, height: 2, type: 'fiducial', config: {} });
+            }
+            
+            // Title
+            this.addElement({
+                x: 30, y: 18, width: 150, height: 10,
+                type: 'header',
+                config: { title: 'ورقة إجابة الامتحان', subtitle: '' }
+            });
+            
+            // Name section with boxes
+            this.addElement({
+                x: 10, y: 32, width: 190, height: 7,
+                type: 'instructions',
+                config: { text: 'الاسم: □  □  □  □  □  □  □  □  □  □  □  □  □  □  □  □  □  □  □  □' }
+            });
+            
+            // Logo placeholder (left)
+            this.addElement({
+                x: 10, y: 42, width: 30, height: 30,
+                type: 'logo',
+                config: {}
+            });
+            
+            // Test Date & Class (below logo)
+            this.addElement({
+                x: 10, y: 74, width: 30, height: 5,
+                type: 'instructions',
+                config: { text: 'تاريخ الاختبار: _ _ / _ _ / _ _ _ _' }
+            });
+            
+            this.addElement({
+                x: 10, y: 81, width: 30, height: 5,
+                type: 'instructions',
+                config: { text: 'الصف: ______________' }
+            });
+            
+            // Booklet, Test Code, Roll Number (right side)
+            const digitGrids = [
+                { x: 130, label: 'Booklet' },
+                { x: 153, label: 'Test Code' },
+                { x: 176, label: 'Roll No.' }
+            ];
+            
+            digitGrids.forEach(item => {
+                // Label
+                this.addElement({
+                    x: item.x, y: 42, width: 20, height: 5,
+                    type: 'instructions',
+                    config: { text: item.label }
+                });
+                // Grid
+                this.addElement({
+                    x: item.x, y: 48, width: 20, height: 38,
+                    type: 'student_id',
+                    config: { digits: 10 }
+                });
+            });
+            
+            // Instructions Box
+            this.addElement({
+                x: 45, y: 90, width: 130, height: 16,
+                type: 'instructions',
+                config: { text: 'التعليمات: ظلِّل الدائرة بشكل كامل باستخدام قلم رصاص HB.\nصحيح: ● | خطأ: ✗ ✓ | توقيع الطالب: __________' }
+            });
+            
+            // Main Answer Grid - 4 columns with 25 questions each
+            const columns = [
+                { x: 10, start: 1 },
+                { x: 58, start: 26 },
+                { x: 106, start: 51 },
+                { x: 154, start: 76 }
+            ];
+            
+            columns.forEach(col => {
+                this.addElement({
+                    x: col.x, y: 110, width: 46, height: 173,
+                    type: 'answer_grid',
+                    config: {
+                        questions: 25,
+                        choices: 4,
+                        columns: 1,
+                        shape: 'circle',
+                        labels: 'letters',
+                        start: col.start
+                    }
+                });
+            });
+        }
+        
+        loadTemplate50() {
+            this.paper.innerHTML = '';
+            this.elements = [];
+            this.elementIdCounter = 0;
+            
+            // Fiducials
+            this.addElement('fiducial', 15, 15);
+            this.addElement('fiducial', 195, 15);
+            this.addElement('fiducial', 15, 287);
+            this.addElement('fiducial', 195, 287);
+            
+            // Header
+            this.addElement('header', 105, 25, { title: 'ورقة إجابة الامتحان', subtitle: 'المادة: _____________ | الصف: _____________ | التاريخ: _____________' });
+            
+            // Student Info
+            this.addElement('student_info', 50, 55);
+            
+            // Student ID
+            this.addElement('student_id', 160, 55, { digits: 8 });
+            
+            // Instructions
+            this.addElement('instructions', 105, 85, { text: '⚠️ التعليمات: استخدم قلم رصاص لتظليل الإجابة الصحيحة. لتغيير إجابتك، امسح جيداً ثم ظلل الإجابة الجديدة.' });
+            
+            // Answer Grid 1-25
+            this.addElement('answer_grid', 55, 160, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'arabic', start: 1 });
+            
+            // Answer Grid 26-50
+            this.addElement('answer_grid', 155, 160, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'arabic', start: 26 });
+            
+            // Barcode
+            this.addElement('barcode', 105, 275, { value: 'EXAM-50Q-001' });
+            
+            this.deselect();
+        }
+        
+        loadTemplate100() {
+            this.paper.innerHTML = '';
+            this.elements = [];
+            this.elementIdCounter = 0;
+            
+            // Fiducials
+            this.addElement('fiducial', 15, 15);
+            this.addElement('fiducial', 195, 15);
+            this.addElement('fiducial', 15, 287);
+            this.addElement('fiducial', 195, 287);
+            
+            // Header
+            this.addElement('header', 105, 22, { title: 'ورقة إجابة - 100 سؤال', subtitle: 'المادة: _______ | الصف: _______ | التاريخ: _______' });
+            
+            // Student ID
+            this.addElement('student_id', 50, 48, { digits: 10 });
+            
+            // Answer Grids (4 columns of 25)
+            this.addElement('answer_grid', 30, 120, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'english', start: 1 });
+            this.addElement('answer_grid', 75, 120, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'english', start: 26 });
+            this.addElement('answer_grid', 120, 120, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'english', start: 51 });
+            this.addElement('answer_grid', 165, 120, { questions: 25, choices: 4, columns: 1, shape: 'circle', labels: 'english', start: 76 });
+            
+            // Barcode
+            this.addElement('barcode', 105, 278, { value: 'EXAM-100Q-001' });
+            
+            this.deselect();
+        }
+        
+        loadTemplateTF() {
+            this.paper.innerHTML = '';
+            this.elements = [];
+            this.elementIdCounter = 0;
+            
+            // Fiducials
+            this.addElement('fiducial', 15, 15);
+            this.addElement('fiducial', 195, 15);
+            this.addElement('fiducial', 15, 287);
+            this.addElement('fiducial', 195, 287);
+            
+            // Header
+            this.addElement('header', 105, 25, { title: 'ورقة إجابة صح / خطأ', subtitle: 'المادة: _____________ | الصف: _____________' });
+            
+            // Student Info
+            this.addElement('student_info', 55, 55);
+            this.addElement('student_id', 155, 55, { digits: 6 });
+            
+            // True/False Grids
+            this.addElement('true_false', 55, 130, { questions: 25, columns: 1, labels: 'tf-arabic' });
+            this.addElement('true_false', 155, 130, { questions: 25, columns: 1, labels: 'tf-arabic' });
+            
+            // QR Code
+            this.addElement('qrcode', 105, 275, { value: 'TF-EXAM-001' });
+            
+            this.deselect();
+        }
+        
+        // Upload logo image
+        uploadLogoImage(element) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    element.config.imageUrl = event.target.result;
+                    this.updateElement(element);
+                };
+                reader.readAsDataURL(file);
+            };
+            
+            input.click();
+        }
+    }
+    
+    const designer = new BubbleSheetDesigner();
+    </script>
+</body>
+</html>

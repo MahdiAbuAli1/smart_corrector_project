@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التقارير</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #f8fafc; min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { color: #1f2937; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem; }
+        .card { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #374151; }
+        .form-group select { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+        .export-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+        .export-btn { padding: 2rem 1rem; border: 2px solid #e5e7eb; border-radius: 12px; background: white; cursor: pointer; text-align: center; transition: all 0.3s; }
+        .export-btn:hover { border-color: #2563eb; background: #eff6ff; transform: translateY(-3px); }
+        .export-btn i { font-size: 2.5rem; margin-bottom: 0.75rem; display: block; }
+        .export-btn.pdf i { color: #dc2626; }
+        .export-btn.excel i { color: #16a34a; }
+        .export-btn.csv i { color: #2563eb; }
+        .export-btn h4 { color: #1f2937; margin-bottom: 0.25rem; }
+        .export-btn p { color: #6b7280; font-size: 0.75rem; }
+        .nav { display: flex; gap: 1rem; margin-bottom: 2rem; }
+        .nav a { padding: 0.5rem 1rem; text-decoration: none; color: #6b7280; border-radius: 8px; transition: all 0.2s; }
+        .nav a:hover, .nav a.active { background: #2563eb; color: white; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1.5rem; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 12px; text-align: center; }
+        .stat-card.green { background: linear-gradient(135deg, #10b981, #34d399); }
+        .stat-card.orange { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+        .stat-card.red { background: linear-gradient(135deg, #ef4444, #f87171); }
+        .stat-value { font-size: 2rem; font-weight: 700; }
+        .stat-label { opacity: 0.9; font-size: 0.875rem; }
+        .loading { display: none; text-align: center; padding: 2rem; }
+        .loading.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="nav">
+            <a href="/"><i class="fas fa-home"></i> الرئيسية</a>
+            <a href="/designer/"><i class="fas fa-edit"></i> المصمم</a>
+            <a href="/scan/"><i class="fas fa-scanner"></i> المسح</a>
+            <a href="/reports/" class="active"><i class="fas fa-chart-bar"></i> التقارير</a>
+        </nav>
+        
+        <h1><i class="fas fa-file-chart-line"></i> تصدير التقارير</h1>
+        
+        <div class="card">
+            <h3 style="margin-bottom: 1.5rem;">اختر الامتحان</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>الامتحان</label>
+                    <select id="exam-select">
+                        <option value="">-- اختر امتحان --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}">{{ exam.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>نوع التقرير</label>
+                    <select id="report-type">
+                        <option value="class">تقرير الفصل (جميع الطلاب)</option>
+                        <option value="student">تقرير فردي</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="stats-section" style="display: none;">
+                <h4 style="margin-bottom: 1rem;">إحصائيات سريعة</h4>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-total">0</div>
+                        <div class="stat-label">إجمالي الطلاب</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-value" id="stat-avg">0%</div>
+                        <div class="stat-label">المتوسط</div>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-value" id="stat-pass">0%</div>
+                        <div class="stat-label">نسبة النجاح</div>
+                    </div>
+                    <div class="stat-card red">
+                        <div class="stat-value" id="stat-fail">0</div>
+                        <div class="stat-label">راسب</div>
+                    </div>
+                </div>
+            </div>
+            
+            <h4 style="margin: 2rem 0 1rem;">اختر صيغة التصدير</h4>
+            
+            <div class="export-options">
+                <button class="export-btn pdf" onclick="exportReport('pdf')">
+                    <i class="fas fa-file-pdf"></i>
+                    <h4>PDF</h4>
+                    <p>تقرير منسق للطباعة</p>
+                </button>
+                
+                <button class="export-btn excel" onclick="exportReport('excel')">
+                    <i class="fas fa-file-excel"></i>
+                    <h4>Excel</h4>
+                    <p>جدول بيانات قابل للتحرير</p>
+                </button>
+                
+                <button class="export-btn csv" onclick="exportReport('csv')">
+                    <i class="fas fa-file-csv"></i>
+                    <h4>CSV</h4>
+                    <p>ملف نصي للاستيراد</p>
+                </button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top: 1rem;">جاري إنشاء التقرير...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function exportReport(format) {
+            const examId = document.getElementById('exam-select').value;
+            if (!examId) {
+                alert('اختر امتحان أولاً');
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            loading.classList.add('show');
+            
+            try {
+                const response = await fetch('/api/export/report/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        exam_id: examId,
+                        format: format,
+                        type: document.getElementById('report-type').value
+                    })
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `report.${format === 'excel' ? 'xlsx' : format}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'حدث خطأ في التصدير');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('حدث خطأ في الاتصال');
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>

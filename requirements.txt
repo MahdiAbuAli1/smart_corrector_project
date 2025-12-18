@@ -1,0 +1,66 @@
+# ========================================
+# Core Django Dependencies
+# ========================================
+django>=5.0
+djangorestframework
+python-decouple
+
+# ========================================
+# Image Processing & Computer Vision
+# ========================================
+opencv-python
+opencv-contrib-python
+numpy
+imutils
+pillow
+scikit-image
+
+# ========================================
+# AI/ML for Handwriting Recognition
+# ========================================
+google-generativeai
+
+# ========================================
+# PDF Generation & Reports
+# ========================================
+reportlab
+matplotlib
+
+# ========================================
+# Data Processing & Export
+# ========================================
+openpyxl
+pandas
+
+# ========================================
+# Barcode & QR Code Generation
+# ========================================
+qrcode
+python-barcode
+
+# ========================================
+# Image Processing Utilities
+# ========================================
+scipy
+
+# ========================================
+# Optional: Database Drivers (Production)
+# ========================================
+# Uncomment if using PostgreSQL
+# psycopg2-binary
+
+# Uncomment if using MySQL
+# mysqlclient
+
+# ========================================
+# Optional: CORS Support
+# ========================================
+# Uncomment if you need CORS support for separate frontend
+# django-cors-headers
+
+# ========================================
+# Optional: Production Server
+# ========================================
+# Uncomment for production deployment
+# gunicorn
+# whitenoise

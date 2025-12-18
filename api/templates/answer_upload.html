@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رفع الإجابات الصحيحة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #f5f7fa; min-height: 100vh; padding: 2rem; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #1f2937; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem; }
+        .card { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #374151; }
+        .form-group select, .form-group input { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+        .upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 3rem; text-align: center; cursor: pointer; transition: all 0.3s; background: #f8fafc; }
+        .upload-zone:hover { border-color: #2563eb; background: #eff6ff; }
+        .upload-zone.dragover { border-color: #2563eb; background: #dbeafe; }
+        .upload-zone i { font-size: 3rem; color: #94a3b8; margin-bottom: 1rem; }
+        .upload-zone h3 { color: #475569; margin-bottom: 0.5rem; }
+        .upload-zone p { color: #94a3b8; font-size: 0.875rem; }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .preview-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .preview-table th, .preview-table td { padding: 0.75rem; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .preview-table th { background: #f8fafc; font-weight: 600; }
+        .alert { padding: 1rem; border-radius: 8px; margin-bottom: 1rem; }
+        .alert-success { background: #d1fae5; color: #065f46; }
+        .alert-error { background: #fee2e2; color: #991b1b; }
+        .hidden { display: none; }
+        #file-input { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-file-upload"></i> رفع الإجابات الصحيحة</h1>
+        
+        <div class="card">
+            <form id="upload-form">
+                <div class="form-group">
+                    <label>اختر الامتحان</label>
+                    <select id="exam-select" required>
+                        <option value="">-- اختر امتحان --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" data-questions="{{ exam.total_questions }}">{{ exam.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>اسم النموذج</label>
+                    <select id="model-name">
+                        <option value="أ">نموذج أ</option>
+                        <option value="ب">نموذج ب</option>
+                        <option value="ج">نموذج ج</option>
+                        <option value="د">نموذج د</option>
+                    </select>
+                </div>
+                
+                <div class="upload-zone" id="upload-zone">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>اسحب الملف هنا أو انقر للاختيار</h3>
+                    <p>الصيغ المدعومة: CSV, Excel (.xlsx), JSON</p>
+                </div>
+                <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json">
+                
+                <div id="file-info" class="hidden" style="margin-top: 1rem; padding: 1rem; background: #f0fdf4; border-radius: 8px;">
+                    <i class="fas fa-file"></i> <span id="file-name"></span>
+                </div>
+            </form>
+        </div>
+        
+        <div id="preview-section" class="card hidden">
+            <h3 style="margin-bottom: 1rem;"><i class="fas fa-eye"></i> معاينة الإجابات</h3>
+            <div id="preview-content"></div>
+        </div>
+        
+        <div id="result-section" class="hidden">
+            <div class="alert" id="result-alert"></div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+            <a href="/" class="btn btn-secondary"><i class="fas fa-arrow-right"></i> رجوع</a>
+            <button type="button" class="btn btn-primary" id="submit-btn" disabled>
+                <i class="fas fa-upload"></i> رفع الإجابات
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const submitBtn = document.getElementById('submit-btn');
+        let selectedFile = null;
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileInfo.classList.remove('hidden');
+            submitBtn.disabled = !document.getElementById('exam-select').value;
+        }
+
+        document.getElementById('exam-select').addEventListener('change', () => {
+            submitBtn.disabled = !selectedFile || !document.getElementById('exam-select').value;
+        });
+
+        submitBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('exam_id', document.getElementById('exam-select').value);
+            formData.append('model_name', document.getElementById('model-name').value);
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الرفع...';
+            
+            try {
+                const response = await fetch('/api/upload-answers/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                const resultSection = document.getElementById('result-section');
+                const resultAlert = document.getElementById('result-alert');
+                
+                resultSection.classList.remove('hidden');
+                
+                if (data.success) {
+                    resultAlert.className = 'alert alert-success';
+                    resultAlert.innerHTML = `<i class="fas fa-check-circle"></i> تم رفع ${data.parsed_count} إجابة بنجاح!`;
+                } else {
+                    resultAlert.className = 'alert alert-error';
+                    resultAlert.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${data.error || 'حدث خطأ'}`;
+                }
+            } catch (error) {
+                console.error(error);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-upload"></i> رفع الإجابات';
+            }
+        });
+    </script>
+</body>
+</html>

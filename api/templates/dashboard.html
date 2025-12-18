@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام OMR للتصحيح الآلي</title>
+    {% load static %}
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .header-logo i {
+            font-size: 2rem;
+            color: #64b5f6;
+        }
+        
+        .header-logo span {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+        
+        .header-badge {
+            background: #4caf50;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .header-badge i {
+            font-size: 0.75rem;
+        }
+        
+        /* Main Container */
+        .main-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+        
+        /* Menu Grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        
+        @media (max-width: 900px) {
+            .menu-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        
+        @media (max-width: 600px) {
+            .menu-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        /* Menu Card */
+        .menu-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: #3f51b5;
+        }
+        
+        .menu-card.active {
+            background: linear-gradient(135deg, #3f51b5, #5c6bc0);
+            color: white;
+        }
+        
+        .menu-card.active .menu-icon {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        
+        .menu-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1rem;
+            background: #e8eaf6;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            color: #3f51b5;
+            transition: all 0.3s;
+        }
+        
+        .menu-card:hover .menu-icon {
+            background: #3f51b5;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .menu-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        /* Sections */
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a237e;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid #3f51b5;
+            display: inline-block;
+        }
+        
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        @media (max-width: 600px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .stat-box .value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #3f51b5;
+        }
+        
+        .stat-box .label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.25rem;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+        
+        .quick-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-decoration: none;
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.3s;
+        }
+        
+        .quick-btn i {
+            font-size: 1.5rem;
+        }
+        
+        .quick-btn.primary {
+            background: linear-gradient(135deg, #3f51b5, #5c6bc0);
+        }
+        
+        .quick-btn.success {
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+        }
+        
+        .quick-btn.warning {
+            background: linear-gradient(135deg, #ff9800, #ffb74d);
+        }
+        
+        .quick-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-logo">
+            <i class="fas fa-check-double"></i>
+            <span>OMR System</span>
+        </div>
+        <div class="header-badge">
+            <i class="fas fa-check-circle"></i>
+            نظام التصحيح الآلي
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Quick Stats -->
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="value">{{ total_exams|default:"0" }}</div>
+                <div class="label">الامتحانات</div>
+            </div>
+            <div class="stat-box">
+                <div class="value">{{ total_students|default:"0" }}</div>
+                <div class="label">الطلاب</div>
+            </div>
+            <div class="stat-box">
+                <div class="value">{{ total_results|default:"0" }}</div>
+                <div class="label">النتائج</div>
+            </div>
+            <div class="stat-box">
+                <div class="value">99%</div>
+                <div class="label">الدقة</div>
+            </div>
+        </div>
+        
+        <!-- Menu Grid -->
+        <h2 class="section-title">القائمة الرئيسية</h2>
+        <div class="menu-grid">
+            <a href="/" class="menu-card active">
+                <div class="menu-icon"><i class="fas fa-home"></i></div>
+                <div class="menu-title">الرئيسية</div>
+            </a>
+            
+            <a href="/manage/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-user-circle"></i></div>
+                <div class="menu-title">معلوماتي</div>
+            </a>
+            
+            <a href="/manage/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-sitemap"></i></div>
+                <div class="menu-title">مستخدمي النظام</div>
+            </a>
+            
+            <a href="/manage/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-th-large"></i></div>
+                <div class="menu-title">إدارة الأقسام</div>
+            </a>
+            
+            <a href="/manage/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-layer-group"></i></div>
+                <div class="menu-title">إدارة المراحل</div>
+            </a>
+            
+            <a href="/students/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-users"></i></div>
+                <div class="menu-title">إدارة الطلاب</div>
+            </a>
+            
+            <a href="/designer/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-table"></i></div>
+                <div class="menu-title">توليد بابل شيت</div>
+            </a>
+            
+            <a href="/omr/upload/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="menu-title">تصحيح الأوراق</div>
+            </a>
+            
+            <a href="/exams/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-file-alt"></i></div>
+                <div class="menu-title">إدارة الاختبارات</div>
+            </a>
+            
+            <a href="/answers/upload/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                <div class="menu-title">قراءة النسخة الاحتياطية</div>
+            </a>
+            
+            <a href="/scan/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-edit"></i></div>
+                <div class="menu-title">نظام الخراطة الامتحانية</div>
+            </a>
+            
+            <a href="/reports/" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-expand"></i></div>
+                <div class="menu-title">الشاشة الكاملة</div>
+            </a>
+            
+            <a href="#" class="menu-card">
+                <div class="menu-icon"><i class="fas fa-key"></i></div>
+                <div class="menu-title">تغيير كلمة المرور</div>
+            </a>
+            
+            <a href="#" class="menu-card" style="background: #ffebee;">
+                <div class="menu-icon" style="background: #ffcdd2; color: #c62828;"><i class="fas fa-sign-out-alt"></i></div>
+                <div class="menu-title" style="color: #c62828;">تسجيل الخروج</div>
+            </a>
+        </div>
+        
+        <!-- Quick Actions -->
+        <h2 class="section-title">إجراءات سريعة</h2>
+        <div class="quick-actions">
+            <a href="/omr/upload/" class="quick-btn primary">
+                <i class="fas fa-file-alt"></i>
+                <div>
+                    <div>تصحيح ورقة جديدة</div>
+                    <small style="opacity: 0.8;">OMR تلقائي</small>
+                </div>
+            </a>
+            
+            <a href="/designer/" class="quick-btn success">
+                <i class="fas fa-plus-circle"></i>
+                <div>
+                    <div>إنشاء بابل شيت</div>
+                    <small style="opacity: 0.8;">تصميم مخصص</small>
+                </div>
+            </a>
+            
+            <a href="/reports/" class="quick-btn warning">
+                <i class="fas fa-chart-bar"></i>
+                <div>
+                    <div>عرض التقارير</div>
+                    <small style="opacity: 0.8;">PDF, Excel</small>
+                </div>
+            </a>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <p>نظام OMR للتصحيح الآلي © 2025 | الإصدار 1.0</p>
+    </footer>
+</body>
+</html>
